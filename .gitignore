@@ -1,0 +1,13 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Generated browser configuration (created by scripts/build-config.js)
+config.runtime.js
+
+# Local tooling / generated artifacts
+node_modules/
+.netlify/
+.DS_Store
+*.log

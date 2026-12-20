@@ -1,0 +1,16 @@
+#!/bin/bash
+# Runs every automated test. Needs: Node 18+, Python 3 + Playwright, Google Chrome (/usr/bin/google-chrome),
+# and PostgreSQL 16 listening on socket /tmp/pg port 5433 for the SQL + multiplayer tests (set PGHOST/PGPORT to change).
+cd "$(dirname "$0")"; rm -f summary.txt
+P="psql -h ${PGHOST:-/tmp/pg} -p ${PGPORT:-5433} -U ${PGUSER:-postgres}"
+echo "Engine (node):      $(node engine_test.js | tail -1)" >> summary.txt
+$P -q -c "drop database if exists tm_sql" -c "create database tm_sql" 2>/dev/null
+$P -d tm_sql -q -f sb_stub.sql >/dev/null 2>&1; $P -d tm_sql -q -v ON_ERROR_STOP=1 -f ../supabase/schema.sql >/dev/null 2>&1 && $P -d tm_sql -q -v ON_ERROR_STOP=1 -f ../supabase/schema.sql >/dev/null 2>&1 || echo "SCHEMA INSTALL FAILED" >> summary.txt
+$P -d tm_sql -q -f sql_test.sql 2>&1 | grep -E "PASS|FAIL|ERROR" | sed 's/.*NOTICE:  //' > sql_out.txt
+echo "SQL (schema x2):    $(grep -c '^PASS' sql_out.txt) passed, $(grep -c -E '^FAIL|ERROR' sql_out.txt) failed" >> summary.txt
+$P -d tm_sql -q -v ON_ERROR_STOP=1 -f ../supabase/admin_security_hardening.sql >/dev/null 2>&1 || echo "HARDENING FAILED" >> summary.txt
+$P -d tm_sql -q -f admin_security_test.sql 2>&1 | grep -E "PASS|FAIL" | sed 's/.*NOTICE:  //' > out_admin_security_sql.txt
+echo "Admin security SQL:  $(grep -c '^PASS' out_admin_security_sql.txt) passed, $(grep -c '^FAIL' out_admin_security_sql.txt) failed" >> summary.txt
+[ -d node_modules/jsdom ] && node admin_security_frontend_test.js 2>&1 | grep -E "^(PASS|FAIL|FRONT)" > out_admin_security_frontend.txt && echo "Admin security page: $(tail -1 out_admin_security_frontend.txt)" >> summary.txt
+for t in game_test admin_test multiplayer_test; do timeout 900 python3 $t.py > out_$t.txt 2>&1; echo "$t: $(grep -E 'passed' out_$t.txt | tail -1)" >> summary.txt; done
+cat summary.txt

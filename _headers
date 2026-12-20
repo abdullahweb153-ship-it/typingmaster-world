@@ -1,0 +1,17 @@
+# Netlify response headers (put this file in the ROOT of the deployed site, next to index.html).
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+# The admin page and its scripts must never be cached or indexed.
+/admin.html
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+/js/admin/*
+  Cache-Control: no-store
+
+# Runtime Supabase browser configuration is generated at deploy time.
+/config.runtime.js
+  Cache-Control: no-cache
