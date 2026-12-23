@@ -2,6 +2,7 @@
 # Runs every automated test. Needs: Node 18+, Python 3 + Playwright, Google Chrome (/usr/bin/google-chrome),
 # and PostgreSQL 16 listening on socket /tmp/pg port 5433 for the SQL + multiplayer tests (set PGHOST/PGPORT to change).
 cd "$(dirname "$0")"; rm -f summary.txt
+node ../scripts/build-config.js >/dev/null 2>&1   # offline runtime config (gitignored), as Netlify generates it at deploy
 P="psql -h ${PGHOST:-/tmp/pg} -p ${PGPORT:-5433} -U ${PGUSER:-postgres}"
 echo "Engine (node):      $(node engine_test.js | tail -1)" >> summary.txt
 $P -q -c "drop database if exists tm_sql" -c "create database tm_sql" 2>/dev/null

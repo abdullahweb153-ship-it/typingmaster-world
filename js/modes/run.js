@@ -27,7 +27,7 @@ window.TM = window.TM || {};
   TM.Run.start = function (cfg) { TM.go('run', cfg); };
 
   TM.register('run', function (root, cfg) {
-    var st = TM.settings(), parts = cfg.parts || [cfg.text || ''], partIdx = 0, agg = { keys: 0, correctKeys: 0, chars: 0, correctChars: 0, ms: 0, errors: 0, fingers: {}, keyErr: {} };
+    var st = TM.settings(), parts = cfg.parts || [cfg.text || ''], partIdx = 0, agg = { keys: 0, correctKeys: 0, chars: 0, correctChars: 0, ms: 0, errors: 0, fingers: {}, keyErr: {}, keyTot: {}, backspaces: 0, timeline: [] };
     var stream = !!cfg.stream, timeLimit = cfg.timeLimit || 0, endless = cfg.mode === 'endless', fingerMode = !!cfg.fingerMode;
     var showKb = fingerMode || cfg.showKeyboard || st.showKeyboard, kb = null, session = null, timer = 0, done = false, spans = [], lastCur = 0;
     var score = 0, streak = 0, mult = 1, maxMult = 1, wordErr = false, wordStart = 0, wrongRow = 0;
@@ -103,7 +103,7 @@ window.TM = window.TM || {};
       if (timeLimit && session && session.started && totals().ms >= timeLimit * 1000) { session.finish(); }
     }
     function partDone(sess) {
-      var s = sess.stats(); agg.keys += sess.keys; agg.correctKeys += sess.correctKeys; agg.chars += s.chars; agg.correctChars += s.correctChars; agg.ms += s.ms; agg.errors += sess.errors;
+      var s = sess.stats(); var offMs = agg.ms, offOk = agg.correctChars; sess.timeline.forEach(function (pt) { agg.timeline.push([offMs + pt[0], offOk + pt[1]]); }); agg.backspaces += sess.backspaces; Object.keys(sess.keyTot).forEach(function (k) { agg.keyTot[k] = (agg.keyTot[k] || 0) + sess.keyTot[k]; }); agg.keys += sess.keys; agg.correctKeys += sess.correctKeys; agg.chars += s.chars; agg.correctChars += s.correctChars; agg.ms += s.ms; agg.errors += sess.errors;
       Object.keys(sess.fingers).forEach(function (f) { var a = agg.fingers[f] || (agg.fingers[f] = { ok: 0, err: 0 }); a.ok += sess.fingers[f].ok; a.err += sess.fingers[f].err; });
       Object.keys(sess.keyErr).forEach(function (k) { agg.keyErr[k] = (agg.keyErr[k] || 0) + sess.keyErr[k]; });
       if (!stream && partIdx < parts.length - 1) { partIdx++; TM.Audio.word(); session = null; setTimeout(newSession, 250); return; }
@@ -113,7 +113,8 @@ window.TM = window.TM || {};
       if (done) return; done = true; clearInterval(timer); TM.keyHandler = null; session = null;
       var t = { keys: agg.keys, correctKeys: agg.correctKeys, ms: agg.ms, chars: agg.chars, correctChars: agg.correctChars, errors: agg.errors };
       t.wpm = TM.Rewards.wpm(t.correctChars, t.ms); t.raw = TM.Rewards.wpm(t.chars, t.ms); t.acc = TM.Rewards.accuracy(t.correctKeys, t.keys);
-      var res = { mode: cfg.mode, label: cfg.title, difficulty: cfg.difficulty, wpm: t.wpm, acc: t.acc, chars: t.chars, correctChars: t.correctChars, keys: t.keys, correctKeys: t.correctKeys, ms: t.ms, fingers: agg.fingers };
+      var res = { mode: cfg.mode, label: cfg.title, difficulty: cfg.difficulty, wpm: t.wpm, acc: t.acc, chars: t.chars, correctChars: t.correctChars, keys: t.keys, correctKeys: t.correctKeys, ms: t.ms, fingers: agg.fingers,
+        keyErr: agg.keyErr, keyTot: agg.keyTot, backspaces: agg.backspaces, timeline: agg.timeline, text: (cfg.text || (cfg.parts || []).join(' ')).slice(0, 3000) };
       if (t.chars === 0) { TM.back(); return; }
       var p = TM.Store.player(), extra = {};
       if (endless) { if (score > p.records.endless) { p.records.endless = score; extra.record = true; } p.records.maxMult = Math.max(p.records.maxMult, maxMult); res.extraXp = Math.round(score / 10); }

@@ -36,7 +36,10 @@ window.TM = window.TM || {};
       unlocks: { themes: ['neon'], keyboards: ['classic'], cars: ['race'] }, equip: { theme: 'neon', keyboard: 'classic', car: 'race' },
       daily: { last: null, streak: 0, best: 0, done: {} }, login: { last: null, streak: 0 }, missions: { date: null, progress: {}, claimed: {} },
       learn: {}, finger: {}, fingerStats: {}, selfAssess: [],
-      records: { endless: 0, maxMult: 0, rainBest: 0, rainWords: 0, raceWins: 0, perfect: 0, mpRaces: 0 } };
+      records: { endless: 0, maxMult: 0, rainBest: 0, rainWords: 0, raceWins: 0, perfect: 0, mpRaces: 0 },
+      /* V2 features: per-session ledger, per-key totals, goals, custom tests, playlists, challenges, certificates, seasons */
+      sessions: [], keyStats: {}, goals: { daily: { games: 2, chars: 300 }, weekly: { games: 10, chars: 3000, wpm: 40 } },
+      customTests: [], playlists: [], challenges: {}, certs: [], seasons: { awarded: {} } };
   }
   TM.Store = {
     profiles: function () { return ls.get('tm_profiles', { activeId: null, list: [] }); },

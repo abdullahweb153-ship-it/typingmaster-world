@@ -21,7 +21,7 @@ window.TM = window.TM || {};
   function Session(opts) {
     this.text = opts.text || ''; this.strict = !!opts.strict; this.onChange = opts.onChange || function () {}; this.onFinish = opts.onFinish || function () {};
     this.typed = []; this.keys = 0; this.correctKeys = 0; this.errors = 0; this.started = 0; this.ended = 0; this.finished = false;
-    this.keyErr = {}; this.fingers = {}; this.lastWrong = null; this.timeLimit = opts.timeLimit || 0; this.paused = 0; this.pausedAt = 0;
+    this.keyErr = {}; this.keyTot = {}; this.backspaces = 0; this.timeline = []; this.fingers = {}; this.lastWrong = null; this.timeLimit = opts.timeLimit || 0; this.paused = 0; this.pausedAt = 0;
   }
   Session.prototype.elapsed = function () {
     if (!this.started) return 0; var end = this.ended || (this.pausedAt || performance.now()); return Math.max(0, end - this.started - this.paused);
@@ -42,10 +42,11 @@ window.TM = window.TM || {};
     if (this.typed.length >= this.text.length) return null;
     if (!this.started) this.started = performance.now();
     var exp = this.expected(), ok = ch === exp, f = MAP[exp] || 'th';
-    this.keys++; var fs = this.fingers[f] || (this.fingers[f] = { ok: 0, err: 0 });
+    this.keys++; this.keyTot[exp] = (this.keyTot[exp] || 0) + 1; var fs = this.fingers[f] || (this.fingers[f] = { ok: 0, err: 0 });
     if (ok) { this.correctKeys++; fs.ok++; } else { this.errors++; fs.err++; this.keyErr[exp] = (this.keyErr[exp] || 0) + 1; this.lastWrong = { ch: ch, exp: exp, pressedFinger: MAP[ch] || null, needFinger: f }; }
     if (!ok && this.strict) { this.onChange(this); return { ok: false, expected: exp, ch: ch, blocked: true }; }
     this.typed.push({ ch: ch, ok: ok });
+    if (this.timeline.length < 2500) this.timeline.push([Math.round(this.elapsed()), this.correctChars()]);   // for ghost replay & rhythm checks
     this.onChange(this);
     if (this.typed.length >= this.text.length) this.finish();
     return { ok: ok, expected: exp, ch: ch };
@@ -54,6 +55,7 @@ window.TM = window.TM || {};
     if (this.finished || !this.typed.length || this.pausedAt) return;
     if (word) { while (this.typed.length && this.typed[this.typed.length - 1].ch === ' ') this.typed.pop(); while (this.typed.length && this.typed[this.typed.length - 1].ch !== ' ') this.typed.pop(); }
     else this.typed.pop();
+    this.backspaces++;
     this.onChange(this);
   };
   Session.prototype.extend = function (more) { this.text += more; };
