@@ -263,8 +263,8 @@ window.TM = window.TM || {};
     $$('[data-sw]', root).forEach(function (b) { b.onclick = function () { TM.Store.switchTo(b.getAttribute('data-sw')); TM.applyTheme(); TM.go('profile', null, { back: true }); }; });
     $$('[data-del]', root).forEach(function (b) { b.onclick = function () { TM.confirm('Delete this player and all their progress? This cannot be undone.', function () { TM.Store.deleteProfile(b.getAttribute('data-del')); TM.go('profile', null, { back: true }); }); }; });
     $('#pf-new', root).onclick = function () { TM.askName(function () { TM.Rewards.dailyLogin(); TM.go('profile', null, { back: true }); }, true); };
-    $('#pf-exp', root).onclick = function () { TM.download('typing-master-backup-' + TM.today() + '.json', JSON.stringify(TM.Store.exportAll(), null, 1)); TM.toast(I('check') + ' Backup downloaded.', 'good'); };
-    $('#pf-imp', root).onchange = function () { var f = this.files[0]; if (!f) return; TM.readFile(f).then(function (txt) { TM.Store.importAll(JSON.parse(txt)); TM.applyTheme(); TM.toast(I('check') + ' Backup imported.', 'good'); TM.go('profile', null, { back: true }); }).catch(function (e) { TM.toast(esc(e.message || 'Import failed'), 'bad'); }); };
+    $('#pf-exp', root).onclick = function () { TM.Feat.downloadBackup(); };
+    $('#pf-imp', root).onchange = function () { var f = this.files[0]; if (!f) return; this.value = ''; TM.readFile(f).then(function (t) { TM.Feat.importBackup(t, function () { TM.go('profile', null, { back: true }); }); }); };
     if ($('#pf-online', root)) onlineBox($('#pf-online', root));
   });
   function drawCharts(root, p) {
@@ -348,8 +348,8 @@ window.TM = window.TM || {};
         TM.Audio.apply(); TM.applyTheme(); if (k === 'muted') TM.renderTop(); if (k === 'sfx') TM.Audio.key(); if (k === 'reduceMotion') { if (st.reduceMotion) TM.Bg3D.pause(); else TM.Bg3D.start(); }
       });
     });
-    $('#st-exp', root).onclick = function () { TM.download('typing-master-backup-' + TM.today() + '.json', JSON.stringify(TM.Store.exportAll(), null, 1)); };
-    $('#st-imp', root).onchange = function () { var f = this.files[0]; if (!f) return; TM.readFile(f).then(function (t) { TM.Store.importAll(JSON.parse(t)); TM.toast(I('check') + ' Imported', 'good'); TM.applyTheme(); TM.renderTop(); }).catch(function (e) { TM.toast(esc(e.message), 'bad'); }); };
+    $('#st-exp', root).onclick = function () { TM.Feat.downloadBackup(); };
+    $('#st-imp', root).onchange = function () { var f = this.files[0]; if (!f) return; this.value = ''; TM.readFile(f).then(function (t) { TM.Feat.importBackup(t, function () { TM.renderTop(); }); }); };
     $('#st-reset', root).onclick = function () { TM.confirm('Reset all progress of <b>' + esc(TM.Store.player().name) + '</b>? Export a backup first if you want to keep it.', function () { var id = TM.Store.activeId(), n = TM.Store.player().name; TM.Store.write(id, TM.blankPlayer(n)); TM.Store._cache = null; TM.applyTheme(); TM.renderTop(); TM.toast('Progress reset.', 'good'); }); };
   });
 })(window.TM);

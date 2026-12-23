@@ -34,6 +34,28 @@ window.TM = window.TM || {};
       .then(function (p) { return JSON.parse(new TextDecoder().decode(p)); }, function () { throw new Error('Wrong passphrase, or the backup is damaged.'); });
   };
 
+  function askPass(text, next) {
+    var m = TM.modal('<h2>Backup passphrase</h2><p class="small">' + text + '</p><input type="password" id="bk-pass" autocomplete="off">' +
+      '<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-close>Cancel</button><button class="btn primary" id="bk-ok">OK</button></div>');
+    m.querySelector('#bk-ok').onclick = function () { var v = m.querySelector('#bk-pass').value; TM.closeModal(); next(v); };
+  }
+  function bad(e) { TM.toast(esc((e && e.message) || 'Backup failed'), 'bad'); }
+  F.downloadBackup = function () {
+    askPass('Enter 10+ characters to encrypt the file, or leave empty for an unencrypted file. A forgotten passphrase cannot be recovered.', function (pass) {
+      var data = TM.Store.exportAll();
+      (pass ? F.encryptBackup(data, pass) : Promise.resolve(data)).then(function (out) {
+        TM.download('typing-master-backup-' + TM.today() + '.json', JSON.stringify(out, null, 1));
+        TM.toast(I('check') + ' Backup downloaded.', 'good');
+      }).catch(bad);
+    });
+  };
+  F.importBackup = function (text, done) {
+    function load(data) { TM.Store.importAll(data); TM.applyTheme(); TM.toast(I('check') + ' Backup imported.', 'good'); done(); }
+    var obj;
+    try { obj = JSON.parse(text); if (!obj || obj.kind !== 'encrypted-backup') return load(obj); } catch (e) { return bad(e); }
+    askPass('This backup is encrypted. Enter its passphrase.', function (pass) { F.decryptBackup(obj, pass).then(load).catch(bad); });
+  };
+
   /* Panel markup for the profile screen. */
   F.cloudPanel = function () {
     if (!TM.Online.configured()) {
