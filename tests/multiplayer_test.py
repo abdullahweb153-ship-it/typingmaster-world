@@ -35,6 +35,7 @@ def player(br, i):
     ctx.add_init_script("if(!localStorage.getItem('__fakesb'))localStorage.setItem('__fakesb'," + json.dumps(json.dumps(seed)) + ");")
     pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append(name + ": " + str(e)))
     pg.route("**/config.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=CONFIG))
+    pg.route("**/config.runtime.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=CONFIG))  # generated file overrides config.js at load
     pg.route("**/js/vendor/supabase.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=FAKE))
     pg.goto("http://127.0.0.1:8891/index.html"); pg.wait_for_selector("#nm-i"); pg.fill("#nm-i", name); pg.click("#nm-f button.primary"); pg.wait_for_selector("#s-home"); pg.wait_for_timeout(500)
     return ctx, pg

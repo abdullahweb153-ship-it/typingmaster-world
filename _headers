@@ -12,6 +12,10 @@
 /js/admin/*
   Cache-Control: no-store
 
+# The service worker must always be fetched fresh so updates reach players.
+/sw.js
+  Cache-Control: no-cache
+
 # Runtime Supabase browser configuration is generated at deploy time.
 /config.runtime.js
   Cache-Control: no-cache
