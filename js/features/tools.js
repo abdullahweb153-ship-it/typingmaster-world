@@ -28,16 +28,27 @@ window.TM = window.TM || {};
     root.classList.toggle('a11y-nobg', !!a.noBackground);
     root.setAttribute('lang', a.language === 'ur' ? 'ur' : 'en');
     root.setAttribute('dir', a.language === 'ur' ? 'rtl' : 'ltr');
+    if (b && F.translate) F.translate();
     if (b) b.style.zoom = (a.uiScale / 100) || 1;
   };
   /* Small Urdu glossary for the main menu (English stays the default). */
   var UR = { 'Game Modes': 'گیم موڈز', 'Learn Typing': 'ٹائپنگ سیکھیں', 'Finger Training': 'انگلیوں کی تربیت', 'Leaderboard': 'لیڈر بورڈ',
     'Achievements': 'کامیابیاں', 'Player Profile': 'پروفائل', 'Rewards & Shop': 'انعامات اور دکان', 'Settings': 'ترتیبات', 'Admin Login': 'ایڈمن لاگ ان',
     'Custom Tests': 'اپنے ٹیسٹ', 'Playlists': 'پلے لسٹس', 'Special Challenges': 'خاص چیلنجز', 'Ghost Replay': 'گھوسٹ ری پلے', 'Urdu Typing': 'اردو ٹائپنگ' };
+  'Home:ہوم|Back:واپس|Start:شروع کریں|Play:کھیلیں|Save:محفوظ کریں|Cancel:منسوخ کریں|Close:بند کریں|OK:ٹھیک ہے|Yes:ہاں|No:نہیں|Retry:دوبارہ کوشش|Play Again:دوبارہ کھیلیں|Next:اگلا|Pause:وقفہ|Resume:جاری رکھیں|Quit:چھوڑیں|Profile:پروفائل|Language:زبان|Easy:آسان|Medium:درمیانہ|Hard:مشکل|Accuracy:درستگی|Time:وقت|Score:اسکور|Level:لیول|Coins:سکے|Name:نام|Friends:دوست|Classroom:کلاس روم|Tournaments:ٹورنامنٹ|Certificates:اسناد|Download backup:بیک اپ ڈاؤن لوڈ کریں|Save to cloud:کلاؤڈ میں محفوظ کریں|Restore from cloud:کلاؤڈ سے بحال کریں|Sign in:سائن ان|Sign out:سائن آؤٹ'.split('|').forEach(function (p) { var i = p.indexOf(':'); UR[p.slice(0, i)] = p.slice(i + 1); });
   function translateMenu(root) {
-    if (F.a11y().language !== 'ur') return;
-    $$('.tile b, .mode .t', root).forEach(function (el) { var t = el.textContent.trim(); if (UR[t]) el.textContent = UR[t]; });
+    var ur = F.a11y().language === 'ur', w = document.createTreeWalker(root || document.body, 4), n;
+    while ((n = w.nextNode())) {
+      if (!n.parentElement || !n.parentElement.closest('button,a,h1,h2,h3,h4,th,label,.tile b,.mode .t')) continue;
+      var t = n.nodeValue.trim();
+      if (ur && UR.hasOwnProperty(t)) { n.tmEn = n.nodeValue; n.nodeValue = n.nodeValue.replace(t, UR[t]); }
+      else if (!ur && n.tmEn) { n.nodeValue = n.tmEn; n.tmEn = null; }
+    }
   }
+  F.translate = translateMenu;
+  /* Screens, dialogs and toasts are rendered later, so translate them as they appear. */
+  if (window.MutationObserver) new MutationObserver(function () { if (F.a11y().language === 'ur') translateMenu(); })
+    .observe(document.documentElement, { childList: true, subtree: true });
 
   /* ================= PROFILE EXTRAS ================= */
   function heatColor(rate) {

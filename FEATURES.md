@@ -18,3 +18,7 @@
 - pg_cron: tested locally (job registered; a temporary 5-second probe job ran successfully). Not verified on a live Supabase project.
 - Browser and multiplayer tests not run (Google Chrome unavailable). Mistake Review screen still has no browser test.
 - Tasks 1-10 (Urdu/RTL, push, encrypted backup, tournaments, certificate history, login history, mobile, scheduler, features 31-40): no changes in this part.
+
+## V4 Part 4
+- 25 Encrypted backup: cloud backup is encrypted in the browser (AES-256-GCM, PBKDF2). Older unencrypted cloud copies still restore and stay unencrypted until saved again. File download backup is not encrypted. Not Live Verified.
+- 9, 21 Urdu / RTL: still Partial. Common buttons, headings and labels translate; paragraphs, messages, placeholders, composed labels and the admin panel remain English. RTL layout not browser verified.
