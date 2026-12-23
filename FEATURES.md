@@ -12,3 +12,9 @@
 | 30 Admin logs | Partial (no login history) |
 | 37 Mistake review | Done; screen not browser tested |
 | 31-36, 38-40 | Not done as new V4 work; existing overlap not audited |
+
+## V4 Part 3
+- V5 SQL tests added to tests/run_all.sh; all SQL suites pass on local PostgreSQL 16.
+- pg_cron: tested locally (job registered; a temporary 5-second probe job ran successfully). Not verified on a live Supabase project.
+- Browser and multiplayer tests not run (Google Chrome unavailable). Mistake Review screen still has no browser test.
+- Tasks 1-10 (Urdu/RTL, push, encrypted backup, tournaments, certificate history, login history, mobile, scheduler, features 31-40): no changes in this part.
