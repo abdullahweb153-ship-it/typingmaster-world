@@ -292,8 +292,10 @@ window.TM = window.TM || {};
     var u = TM.Online.user();
     if (u) { el.innerHTML = '<p class="small">Signed in as <b>' + esc(u.email) + '</b></p><button class="btn sm" id="on-out">' + I('right-from-bracket') + ' Sign out</button>'; $('#on-out', el).onclick = function () { TM.Online.signOut().then(function () { onlineBox(el); }); }; return; }
     el.innerHTML = '<form id="on-f" class="grid" style="gap:8px"><input type="email" id="on-e" placeholder="E-mail" required><input type="password" id="on-p" placeholder="Password (min 6)" minlength="6" required>' +
-      '<div class="row"><button class="btn sm primary">' + I('right-to-bracket') + ' Sign in</button><button type="button" class="btn sm" id="on-up">' + I('user-plus') + ' Create account</button></div><p class="small" id="on-msg"></p></form>';
+      '<div class="row"><button class="btn sm primary">' + I('right-to-bracket') + ' Sign in</button><button type="button" class="btn sm" id="on-up">' + I('user-plus') + ' Create account</button></div>' +
+      '<div class="row"><button type="button" class="btn sm" id="on-g">Continue with Google</button></div><p class="small" id="on-msg"></p></form>';
     var msg = $('#on-msg', el);
+    $('#on-g', el).onclick = function () { TM.Online.signInGoogle().catch(function (er) { msg.textContent = er.message; }); };
     $('#on-f', el).onsubmit = function (e) { e.preventDefault(); TM.Online.signIn($('#on-e', el).value, $('#on-p', el).value).then(function () { onlineBox(el); TM.toast(I('check') + ' Signed in', 'good'); }).catch(function (er) { msg.textContent = er.message; }); };
     $('#on-up', el).onclick = function () { TM.Online.signUp($('#on-e', el).value, $('#on-p', el).value, TM.Store.player().name).then(function (r) { if (r.needsConfirm) msg.textContent = 'Check your e-mail to confirm the account, then sign in.'; else onlineBox(el); }).catch(function (er) { msg.textContent = er.message; }); };
   }

@@ -321,4 +321,14 @@ window.TM = window.TM || {};
     }
     refresh();
   } });
+  /* 22 */ A.register({ title: 'Online analytics', icon: 'chart-line', render: function (el) {
+    if (!(A.mode() === 'online' && A.online)) { el.innerHTML = '<div class="panel"><p class="muted">Online analytics need the online server (Supabase). Local mode has no platform-wide numbers.</p></div>'; return; }
+    el.innerHTML = '<div class="panel"><h2>' + I('chart-line') + ' Platform totals</h2><p class="small muted">Counts from the server, read when this page opens. Only admins can read them.</p><div id="oa-box">Loading…</div></div>';
+    TM.Online.adminStats().then(function (s) {
+      var labels = [['players', 'Players'], ['active_7d', 'Active in the last 7 days'], ['runs_valid', 'Valid runs'], ['runs_flagged', 'Runs flagged for review'], ['classes', 'Classes'], ['class_members', 'Class members'], ['tournaments', 'Tournaments']];
+      el.querySelector('#oa-box').innerHTML = '<table class="t">' + labels.map(function (l) {
+        return '<tr><td>' + l[1] + '</td><td><b>' + esc(String(s[l[0]] == null ? 0 : s[l[0]])) + '</b></td></tr>';
+      }).join('') + '</table><p class="small muted">Flagged runs are left out of weekly seasons and certificates.</p>';
+    }).catch(function (e) { el.querySelector('#oa-box').innerHTML = '<p class="muted">' + esc(e.message) + '</p>'; });
+  } });
 })(window.TM);

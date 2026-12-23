@@ -60,7 +60,7 @@ File: `supabase/v2_features.sql`. Run after `schema.sql`.
 ## 5. Deployment preparation
 - `_headers`: `/sw.js` is served with `no-cache`; admin paths and `config.runtime.js` keep their rules.
 - Netlify: no build changes. `scripts/build-config.js` still generates `config.runtime.js` from environment variables; no service-role key is used in the browser.
-- Service worker cache name is `tm-shell-v3`. Bump it whenever shell files change.
+- Service worker cache name is `tm-shell-v4` (bumped in V3). Bump it whenever shell files change.
 - No secrets are committed. `config.runtime.js`, `.env` and test outputs are excluded (see `.gitignore`).
 
 ## 6. Test results (last full run, `tests/run_all.sh`)
@@ -84,3 +84,51 @@ File: `supabase/v2_features.sql`. Run after `schema.sql`.
 - Test-only issues: a leftover role from the previous test section, a grant that re-opened revoked tables, and a race reading a friend code before it loaded.
 - Multiplayer test: the generated `config.runtime.js` overrode the test's Supabase config.
 - Server anti-cheat correctly rejected a test run typed in under 1.5 s and one above 250 WPM; the test now types at a human pace.
+
+## 8. V3 addendum (client code, tests and setup)
+
+### What was added
+- **Verifiable certificates:** signed-in players get a server-issued certificate (`tm_certificate_issue`). The server decides eligibility from its own runs. The PNG prints a verification link. `verify.html` checks any code through `tm_verify_certificate` with the publishable key only.
+- **Cloud backup:** profile panel with Save and Restore (`tm_backup_save`, `tm_backup_load`). Restoring asks first. Code: `js/features/cloud.js`.
+- **Battle invitations:** Friends screen has "Invite to race" for accepted friends and a "Race invitations" inbox (accept or decline). Accepting joins the room and opens the lobby on it. The lobby also prefills the code box for invitations that need a manual join.
+- **Teacher report:** class screen has "Download report (CSV)" for the teacher. Cells that begin with `= + - @` are escaped.
+- **Admin module 22 "Online analytics":** platform totals from `tm_admin_stats`. Local mode shows a notice instead.
+- **Google sign-in:** "Continue with Google" in both sign-in boxes. Calls `TM.Online.signInGoogle()`.
+
+### Test results (clean full run, `tests/run_all.sh`)
+| Suite | Result |
+|-------|--------|
+| Engine (Node) | 32 passed, 0 failed |
+| V2 progress logic (Node) | 36 passed, 0 failed |
+| Schema SQL | 44 passed, 0 failed |
+| Admin security SQL | 46 passed, 0 failed |
+| Game UI (browser) | 89 passed, 0 failed |
+| V2 UI (browser, incl. offline) | 17 passed, 0 failed |
+| Social online (browser, real SQL) | 16 passed, 0 failed |
+| V3 UI (browser, real SQL through the bridge) | 25 passed, 0 failed |
+| Admin panel (browser) | 71 passed, 0 failed |
+| Multiplayer (browser, real SQL) | 17 passed, 0 failed |
+| V2 SQL (`v2_sql_test.sql`) | 73 passed, 0 failed |
+| V3 SQL (`v3_sql_test.sql`) | 40 passed, 0 failed |
+| **Total** | **506 passed, 0 failed** |
+
+The V3 UI test was also run three times in a row with the same result (25/25 each time).
+
+### Bugs found while building V3 (all fixed)
+- The V3 UI test first matched the room code in the invitation list before the join had finished. The test now waits for the lobby ("Waiting room").
+- The V3 SQL test used direct table reads from the signed-in role (denied) and a helper that cannot return UUIDs. Both were test bugs; the test now reads IDs through an owner-side helper.
+- The V3 SQL test users used the same email addresses as the V2 test users. `on conflict do nothing` skipped the inserts silently and the foreign keys then failed. The V3 test now uses its own email addresses.
+- Two icon names do not exist in the bundled set (icons fail silently). Replaced with existing icons.
+- The admin browser test expected 21 modules; it now expects 22.
+- The admin note first claimed that flagged runs are excluded from all rankings. The SQL only excludes them from seasons and certificates, so the note now says that.
+- The local test database server stopped twice during this work (test environment only). It was restarted with the same command as before.
+
+### Setup the site owner must do (not automated, no credentials in the repository)
+1. Run `supabase/schema.sql`, then `supabase/v2_features.sql`, then `supabase/v3_features.sql` in the Supabase SQL Editor. All three are idempotent.
+2. Google sign-in: enable the Google provider in Supabase Authentication with a Google OAuth client, and set the site URL and redirect allow-list to the deployed address (see README section 11).
+3. Check `verify.html` on the deployed site with a real certificate code (for example, through the Profile page of a signed-in player).
+
+### Not verified and not done
+- **Not verified against live services:** the hosted Supabase project, the Google provider, and `verify.html` on the real domain. Everything was tested against local PostgreSQL with the same SQL, through a stand-in client and the test bridge.
+- **Not done:** push notifications (needs a push service and keys), a complete Urdu translation of every screen, more typing languages, automatic refresh of the tournament board (it still needs a manual reload), and an admin screen to revoke certificates (the column exists; the code is not wired).
+- **Known limits:** verification proves only that the server issued the code. Cloud backup is stored as plain data, not encrypted.

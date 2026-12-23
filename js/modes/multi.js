@@ -30,7 +30,7 @@ window.TM = window.TM || {};
       render('<div class="grid g2"><div class="panel"><h2>' + I('plus') + ' Create a private room</h2><p class="muted">You get a 5-letter code to share with friends (2–6 players).</p>' +
         '<label class="f">Race text</label><div class="seg" id="mp-len"><button data-l="easy" class="on">Easy</button><button data-l="medium">Medium</button><button data-l="hard">Hard</button></div>' +
         '<div style="margin-top:14px"><button class="btn primary" id="mp-create">' + I('plus') + ' Create room</button></div></div>' +
-        '<div class="panel"><h2>' + I('right-to-bracket') + ' Join with a code</h2><form id="mp-join" class="row"><input type="text" id="mp-code" maxlength="5" placeholder="ABCDE" style="max-width:160px;text-transform:uppercase;font-family:var(--mono);font-size:22px;letter-spacing:4px" autocomplete="off"><button class="btn primary">' + I('right-to-bracket') + ' Join</button></form>' +
+        '<div class="panel"><h2>' + I('right-to-bracket') + ' Join with a code</h2><form id="mp-join" class="row"><input type="text" id="mp-code" maxlength="5" placeholder="ABCDE" value="' + esc(TM.pendingRoomCode || '') + '" style="max-width:160px;text-transform:uppercase;font-family:var(--mono);font-size:22px;letter-spacing:4px" autocomplete="off"><button class="btn primary">' + I('right-to-bracket') + ' Join</button></form>' +
         '<p class="small muted">Signed in as ' + esc(TM.Online.user().email) + '</p></div></div>');
       $$('#mp-len button', root).forEach(function (b) { b.onclick = function () { $$('#mp-len button', root).forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); }; });
       $('#mp-create', root).onclick = function () {
@@ -38,6 +38,9 @@ window.TM = window.TM || {};
         this.disabled = true; TM.Online.roomCreate(text).then(enter).catch(function (e) { err(e); lobby(); });
       };
       $('#mp-join', root).onsubmit = function (e) { e.preventDefault(); var c = $('#mp-code', root).value.trim().toUpperCase(); if (!/^[A-Z]{5}$/.test(c)) return err('Room codes have 5 letters.'); TM.Online.roomJoin(c).then(enter).catch(err); };
+      /* A race invitation (or a room the player just created from Friends) opens directly when the player is already in it. */
+      var pend = TM.pendingRoomCode; TM.pendingRoomCode = null;
+      if (pend) TM.Online.roomState(pend).then(enter).catch(function () { $('#mp-code', root).value = pend; TM.toast(I('flag-checkered') + ' Your race invitation is in the code box. Press Join.', 'good', 5000); });
     }
     function enter(st) { code = st.code; state = st; waiting(); clearInterval(poll); poll = setInterval(refresh, 700); }
     function refresh() {

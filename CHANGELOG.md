@@ -13,12 +13,17 @@
   friends with friend codes, read-only spectating of race rooms, weekly season ranking and once-per-week payout,
   server-side scheduled publishing, and server anti-cheat on every timed result.
 - **Admin:** module 21 "Scheduler & Tournaments" (online: server schedule and tournament creation; local: browser schedule).
+- **V3 (`supabase/v3_features.sql`, additive):** server-issued certificates for signed-in players (eligibility checked by the server),
+  public certificate verification page (`verify.html`) and a verification link on the PNG, cloud backup (one slot per account, restore asks first),
+  battle invitations between accepted friends (invite, accept, lobby), teacher CSV report of assignment results, admin module 22
+  "Online analytics" (platform totals, admin only), and an optional "Continue with Google" sign-in button (needs Supabase provider setup).
+- **Tests:** `tests/v3_sql_test.sql` (40 checks) and `tests/v3_ui_test.py` (25 browser checks through the test bridge).
 
 ### Changed
 - Results now carry keystroke totals, backspace counts, and a timeline, used for analytics, heatmap and replay.
 - Suspicious results (perfect runs above 220 WPM) earn no XP or coins and are excluded from rankings.
 - `tm_submit_result` keeps its signature. It now also checks timing and daily limits, and stores XP and a flag.
-- Admin panel has 21 modules (was 20).
+- Admin panel has 22 modules (was 20; module 21 added in V2, module 22 in V3).
 - `loadContent` calls `tm_apply_due_publishes` first (best effort).
 
 ### Fixed

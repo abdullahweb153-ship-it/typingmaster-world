@@ -72,7 +72,28 @@ window.TM = window.TM || {};
     /* ---- V2: scheduled content (admin) ---- */
     schedulePublish: function (at, data) { return rpc('tm_schedule_publish', { p_at: at, p_data: data }); },
     scheduleList: function () { return rpc('tm_schedule_list'); },
-    scheduleCancel: function (id) { return rpc('tm_schedule_cancel', { p_id: id }); }
+    scheduleCancel: function (id) { return rpc('tm_schedule_cancel', { p_id: id }); },
+    /* ---- V3: verifiable certificates (server decides eligibility; anyone may verify a code) ---- */
+    certificateIssue: function (name) { return rpc('tm_certificate_issue', { p_name: name }); },
+    certificateMine: function () { return rpc('tm_certificate_mine'); },
+    certificateVerify: function (code) { return rpc('tm_verify_certificate', { p_code: code }); },
+    /* ---- V3: cloud backup (one slot per player; the server checks the shape and size) ---- */
+    backupSave: function (data) { return rpc('tm_backup_save', { p_data: data }); },
+    backupLoad: function () { return rpc('tm_backup_load'); },
+    /* ---- V3: battle invitations between accepted friends ---- */
+    battleInvite: function (friendId, room) { return rpc('tm_battle_invite', { p_friend: friendId, p_room: room }); },
+    battleInbox: function () { return rpc('tm_battle_inbox'); },
+    battleRespond: function (id, accept) { return rpc('tm_battle_respond', { p_id: id, p_accept: !!accept }); },
+    /* ---- V3: teacher report and admin analytics (server-side role checks) ---- */
+    classReport: function (classId) { return rpc('tm_class_report', { p_class: classId }); },
+    adminStats: function () { return rpc('tm_admin_stats'); },
+    /* ---- V3: optional Google sign-in (needs the Google provider enabled in Supabase; see README) ---- */
+    signInGoogle: async function () {
+      await this.ready();
+      var r = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+      if (r.error) throw err(r.error);
+      return r.data;
+    }
   };
   /* arguments of the checked run functions: the server re-checks these counts, the client never sends a score */
   function runArgs(id, idName, r) {

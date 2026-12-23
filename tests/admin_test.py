@@ -39,7 +39,7 @@ with sync_playwright() as p:
     pg.fill("#lg-p2", "Strong123"); pg.click("#lg button"); pg.wait_for_selector(".ad-side", timeout=8000)
     acc = pg.evaluate("JSON.parse(localStorage.getItem('tm_admins'))")["list"][0]
     ok("password stored only as PBKDF2 hash + salt", "Strong123" not in json.dumps(acc) and len(acc["hash"]) == 64 and len(acc["salt"]) == 32 and acc["role"] == "owner")
-    ok("21 admin modules", pg.locator("[data-m]").count() == 21)
+    ok("22 admin modules", pg.locator("[data-m]").count() == 22)
     pg.click("[data-m='20']"); pg.wait_for_timeout(300)
     ok("scheduler module (21) renders", pg.is_visible("text=Scheduled publishing"))
     ok("local scheduler publishes a due schedule", pg.evaluate("""(() => { const past = new Date(Date.now() - 60000).toISOString();

@@ -105,6 +105,8 @@ window.TM = window.TM || {};
 
   /* ---- certificate (drawn on a canvas, from real results only) ---- */
   function certCode() { return Math.random().toString(36).slice(2, 6).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(); }
+  /* Link printed on server-issued certificates; verify.html reads the code from the query string. */
+  F.verifyUrl = function (code) { return location.origin + location.pathname.replace(/[^\/]*$/, '') + 'verify.html?code=' + encodeURIComponent(code); };
   F.drawCertificate = function (c) {
     var cv = document.createElement('canvas'); cv.width = 1600; cv.height = 1131; var x = cv.getContext('2d');
     var g = x.createLinearGradient(0, 0, 1600, 1131); g.addColorStop(0, '#0b1026'); g.addColorStop(1, '#1d1b4a');
@@ -118,18 +120,24 @@ window.TM = window.TM || {};
     x.fillText('and reached ' + c.wpm + ' words per minute (best) at ' + c.acc + '% average accuracy.', 800, 640);
     x.font = '34px Georgia, serif'; x.fillStyle = '#c7d2fe';
     x.fillText('Issued ' + c.date + '   ·   Certificate ID ' + c.id, 800, 840);
-    x.fillText('Typing Master – results recorded on this device', 800, 900);
+    if (c.server) { x.fillText('Verify this certificate online at', 800, 900); x.fillStyle = '#fbbf24'; x.font = '30px Georgia, serif'; x.fillText(F.verifyUrl(c.id), 800, 950); }
+    else { x.fillText('Typing Master – results recorded on this device (not verifiable online)', 800, 900); }
     return cv;
   };
   function certPanel(p) {
     var cp = F.certProgress(p);
     var prog = cp.eligible ? '<p><b>' + E_('1f3c6') + ' You are eligible.</b> Best speed ' + cp.bestWpm + ' WPM, average accuracy ' + cp.avgAcc + '%.</p>' +
-      '<button class="btn primary sm" id="pf-cert">' + I('award') + ' Create my certificate</button>' :
+      '<button class="btn primary sm" id="pf-cert">' + I('award') + ' Create my certificate</button>' +
+        (TM.Online.configured() && !TM.Online.user() ? '<p class="small muted">Sign in first to get a certificate that anyone can verify online.</p>' : '') :
       '<p class="muted">Requirements: ' + F.CERT.minGames + ' games with ' + F.CERT.minAcc + '%+ accuracy and ' + F.CERT.minChars + '+ characters each, and one of them at ' + F.CERT.minWpm + ' WPM or more.</p>' +
       '<div class="bar" style="height:8px"><i style="width:' + Math.round(cp.qualifying / F.CERT.minGames * 100) + '%"></i></div>' +
       '<p class="small">' + cp.qualifying + ' / ' + F.CERT.minGames + ' qualifying games' + (cp.needWpm ? ' · best qualifying speed ' + cp.bestWpm + ' WPM (need ' + F.CERT.minWpm + ')' : '') + '</p>';
     var list = (p.certs || []).map(function (c, i) { return '<div class="row" style="justify-content:space-between"><span>' + esc(c.name) + ' · ' + esc(c.date) + ' · ' + esc(c.id) + '</span><button class="btn sm" data-cert="' + i + '">' + I('file-export') + ' Download</button></div>'; }).join('');
     return prog + (list ? '<h3 style="margin-top:12px">Your certificates</h3>' + list : '');
+  }
+  function localCert(p, n) {
+    var cp = F.certProgress(p), best = F.validSessions(p).slice(0, 10).reduce(function (a, s) { return Math.max(a, s.wpm); }, 0);
+    return { id: certCode(), name: n, date: TM.today(), wpm: Math.max(cp.bestWpm, best), acc: cp.avgAcc, server: false };
   }
   function wireCerts(root, p) {
     var b = $('#pf-cert', root);
@@ -138,10 +146,17 @@ window.TM = window.TM || {};
         '<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-close>Cancel</button><button class="btn primary" id="ce-ok">Create</button></div>');
       m.querySelector('#ce-ok').onclick = function () {
         var n = TM.valid.text(m.querySelector('#ce-n').value, 1, 40); if (!n) return TM.toast('Please type a name.', 'bad');
-        var cp = F.certProgress(p), best = F.validSessions(p).slice(0, 10).reduce(function (a, s) { return Math.max(a, s.wpm); }, 0);
-        var rec = { id: certCode(), name: n, date: TM.today(), wpm: Math.max(cp.bestWpm, best), acc: cp.avgAcc };
-        p.certs = (p.certs || []).concat([rec]); save(); TM.closeModal();
-        F.downloadCert(rec); TM.go('profile', null, { back: true });
+        function finish(rec) {
+          if (!(p.certs || []).some(function (c) { return c.id === rec.id; })) p.certs = (p.certs || []).concat([rec]);
+          save(); TM.closeModal(); F.downloadCert(rec); TM.go('profile', null, { back: true });
+        }
+        if (!TM.Online.configured()) return finish(localCert(p, n));
+        TM.Online.ready().then(function () {
+          if (!TM.Online.user()) return finish(localCert(p, n));
+          return TM.Online.certificateIssue(n).then(function (r) {
+            finish({ id: r.code, name: r.name, date: r.issued_on, wpm: r.wpm, acc: r.acc, server: true });
+          }).catch(function (e) { TM.toast(I('triangle-exclamation') + ' ' + esc(e.message || 'Not eligible yet.'), 'bad', 5000); });
+        }).catch(function () { finish(localCert(p, n)); });
       };
     };
     $$('[data-cert]', root).forEach(function (x) { x.onclick = function () { F.downloadCert(p.certs[Number(x.getAttribute('data-cert'))]); }; });
@@ -201,12 +216,14 @@ window.TM = window.TM || {};
           '<div class="panel"><h2>' + I('award') + ' Certificate</h2>' + certPanel(p) + '</div>' +
           '<div class="panel"><h2>' + I('clock') + ' Ghost replay</h2><p class="small muted">Replay two of your past runs side by side.</p>' +
             '<button class="btn sm" data-go-tool="replay">' + I('play') + ' Open replay</button></div>' +
-        '</div>';
+        '</div>' +
+        '<div class="panel" style="margin-top:16px"><h2>' + I('floppy-disk') + ' Cloud backup</h2>' + (F.cloudPanel ? F.cloudPanel() : '') + '</div>';
       root.appendChild(extra);
       $$('[data-step]', extra).forEach(function (b) { b.onclick = function () { startStep(b.getAttribute('data-step')); }; });
       $('#pf-cmp', extra).onchange = function () { $('#pf-cmp-out', extra).innerHTML = comparisonPanel(p, this.value); };
       var gb = $('#pf-goals', extra); if (gb) gb.onclick = function () { goalsModal(p); };
       wireCerts(extra, p);
+      if (F.wireCloud) F.wireCloud(extra);
       $$('[data-go-tool]', extra).forEach(function (b) { b.onclick = function () { TM.go(b.getAttribute('data-go-tool')); }; });
       translateMenu(root);
     };

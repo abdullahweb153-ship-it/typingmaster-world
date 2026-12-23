@@ -31,8 +31,9 @@ window.TM = window.TM || {};
       '<p class="muted small">Use an online account. Your player name is shown to other players.</p>' +
       '<label class="f">E-mail<input type="email" id="si-e" autocomplete="email"></label>' +
       '<label class="f" style="margin-top:8px">Password (at least 8 characters)<input type="password" id="si-p" autocomplete="current-password"></label>' +
-      '<div class="row" style="margin-top:14px"><button class="btn primary" id="si-in">Sign in</button><button class="btn" id="si-up">Create account</button></div>' +
+      '<div class="row" style="margin-top:14px"><button class="btn primary" id="si-in">Sign in</button><button class="btn" id="si-up">Create account</button><button class="btn" id="si-g">Continue with Google</button></div>' +
       '<p class="small muted" id="si-msg"></p></div>');
+    $('#si-g', root).onclick = function () { TM.Online.signInGoogle().catch(err); };
     function v() { return { e: $('#si-e', root).value.trim(), p: $('#si-p', root).value }; }
     $('#si-in', root).onclick = function () { var x = v(); TM.Online.signIn(x.e, x.p).then(function () { next(); }).catch(err); };
     $('#si-up', root).onclick = function () {
@@ -153,7 +154,14 @@ window.TM = window.TM || {};
         '<label class="f" style="margin-top:8px">Text (20–2000 characters)<textarea id="as-x" rows="4" maxlength="2000"></textarea></label>' +
         '<button class="btn primary" id="as-add" style="margin-top:8px">' + I('plus') + ' Add assignment</button>' : '';
       setup(root, c.name, 'users', '<div class="panel">' + (c.isTeacher ? '<p>Join code for students: <b>' + esc(c.code) + '</b></p>' : '<p class="muted small">You are a student in this class.</p>') +
-        '<h3>Students</h3>' + members + '</div><div class="panel" style="margin-top:16px"><h2>Assignments</h2>' + list + form + '</div>');
+        '<h3>Students</h3>' + members + (c.isTeacher ? '<p><button class="btn sm" id="cl-csv">' + I('file-export') + ' Download report (CSV)</button></p>' : '') + '</div><div class="panel" style="margin-top:16px"><h2>Assignments</h2>' + list + form + '</div>');
+      var csvBtn = $('#cl-csv', root);
+      if (csvBtn) csvBtn.onclick = function () {
+        TM.Online.classReport(id).then(function (rows) {
+          if (!rows.length) return TM.toast('No submissions yet.', 'bad');
+          TM.download('class-report-' + TM.today() + '.csv', reportCsv(rows), 'text/csv;charset=utf-8');
+        }).catch(err);
+      };
       $$('[data-type]', root).forEach(function (b) { b.onclick = function () {
         var a = c.assignments[Number(b.getAttribute('data-type'))];
         TM.Online.assignmentGet(a.id).then(function (full) { TM.Run.start(assignmentCfg(full)); }).catch(err);
@@ -176,18 +184,21 @@ window.TM = window.TM || {};
   function showFriends(root) {
     setup(root, 'Friends', 'circle-user', '<div class="grid g2"><div class="panel"><h2>My friend code</h2><p class="muted small">Give this code to a friend. Only people with it can send you a request.</p><p><b id="fr-code">…</b></p></div>' +
       '<div class="panel"><h2>Add a friend</h2><div class="row"><input id="fr-in" maxlength="8" placeholder="Friend code" style="text-transform:uppercase"><button class="btn primary" id="fr-add">Send request</button></div><p class="small muted" id="fr-msg"></p></div></div>' +
-      '<div class="panel" style="margin-top:16px"><h2>Friends</h2><div id="fr-list"><p class="muted">Loading…</p></div></div>');
+      '<div class="panel" style="margin-top:16px"><h2>Friends</h2><div id="fr-list"><p class="muted">Loading…</p></div></div>' +
+      '<div class="panel" style="margin-top:16px"><h2>' + I('flag-checkered') + ' Race invitations</h2><p class="small muted">Friends can invite you to a race room. Accepting opens the room.</p><div id="bi-list"><p class="muted">Loading…</p></div></div>');
     TM.Online.friendCode().then(function (c) { $('#fr-code', root).textContent = c; }).catch(err);
+    loadInbox(root);
     function reload() {
       TM.Online.friendList().then(function (list) {
         $('#fr-list', root).innerHTML = list.length ? list.map(function (f, i) {
           var act = f.status === 'pending' ? (f.incoming ? '<button class="btn sm primary" data-acc="' + i + '">Accept</button><button class="btn sm" data-dec="' + i + '">Decline</button>' : '<span class="muted small">Waiting for an answer</span>')
-            : '<button class="btn sm danger" data-rm="' + i + '">' + I('trash') + ' Remove</button>';
+            : '<button class="btn sm" data-inv="' + i + '">' + I('flag-checkered') + ' Invite to race</button><button class="btn sm danger" data-rm="' + i + '">' + I('trash') + ' Remove</button>';
           return '<div class="row" style="justify-content:space-between;margin:8px 0"><span><b>' + esc(f.name) + '</b> <small class="muted">· best ' + f.best_wpm + ' WPM · ' + f.games + ' games</small></span><span class="row">' + act + '</span></div>';
         }).join('') : '<p class="muted">No friends yet.</p>';
         $$('[data-acc]', root).forEach(function (b) { b.onclick = function () { TM.Online.friendRespond(list[+b.getAttribute('data-acc')].id, true).then(reload).catch(err); }; });
         $$('[data-dec]', root).forEach(function (b) { b.onclick = function () { TM.Online.friendRespond(list[+b.getAttribute('data-dec')].id, false).then(reload).catch(err); }; });
         $$('[data-rm]', root).forEach(function (b) { b.onclick = function () { TM.Online.friendRemove(list[+b.getAttribute('data-rm')].id).then(reload).catch(err); }; });
+        $$('[data-inv]', root).forEach(function (b) { b.onclick = function () { inviteFriend(list[+b.getAttribute('data-inv')]); }; });
       }).catch(err);
     }
     reload();
@@ -196,6 +207,50 @@ window.TM = window.TM || {};
       TM.Online.friendRequest(code).then(function (r) { $('#fr-msg', root).textContent = r.status === 'accepted' ? 'You are now friends.' : 'Request sent.'; $('#fr-in', root).value = ''; reload(); }).catch(err);
     };
   }
+  /* Creates a race room, invites the friend, then opens the lobby, which enters the room (see multi.js). */
+  function inviteFriend(friend) {
+    var text = TM.Texts.sentences('medium', 2).join(' ');
+    TM.Online.roomCreate(text).then(function (st) {
+      return TM.Online.battleInvite(friend.id, st.code).then(function () {
+        TM.toast(I('check') + ' Invitation sent to ' + esc(friend.name) + '.', 'good');
+        TM.pendingRoomCode = st.code; TM.go('multi');
+      });
+    }).catch(err);
+  }
+  /* Pending invitations: accepting joins the room, then opens the race lobby on it. */
+  function loadInbox(root) {
+    TM.Online.battleInbox().then(function (list) {
+      var el = $('#bi-list', root); if (!el) return;
+      el.innerHTML = list.length ? list.map(function (x, i) {
+        return '<div class="row" style="justify-content:space-between;margin:8px 0"><span><b>' + esc(x.from) + '</b> invites you to race in room <b style="font-family:var(--mono)">' + esc(x.room) + '</b></span>' +
+          '<span class="row"><button class="btn sm primary" data-bacc="' + i + '">Accept</button><button class="btn sm" data-bdec="' + i + '">Decline</button></span></div>';
+      }).join('') : '<p class="muted">No invitations right now.</p>';
+      $$('[data-bacc]', root).forEach(function (b) { b.onclick = function () {
+        var x = list[+b.getAttribute('data-bacc')];
+        TM.Online.battleRespond(x.id, true).then(function () { return TM.Online.roomJoin(x.room); }).then(function () {
+          TM.pendingRoomCode = x.room; TM.go('multi');
+        }).catch(function (e) { err(e); loadInbox(root); });
+      }; });
+      $$('[data-bdec]', root).forEach(function (b) { b.onclick = function () {
+        TM.Online.battleRespond(list[+b.getAttribute('data-bdec')].id, false).then(function () { loadInbox(root); }).catch(err);
+      }; });
+    }).catch(err);
+  }
+
+  /* CSV of the teacher report. Cells starting with = + - @ are prefixed with an apostrophe so spreadsheets do not run them as formulas. */
+  function csvCell(v) {
+    var s = v == null ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  function reportCsv(rows) {
+    var head = ['Student', 'Assignment', 'WPM', 'Accuracy', 'Submitted at'];
+    return '\uFEFF' + head.map(csvCell).join(',') + '\r\n' + rows.map(function (r) {
+      return [r.student, r.assignment, r.wpm, r.acc, r.submitted_at].map(csvCell).join(',');
+    }).join('\r\n') + '\r\n';
+  }
+  F.reportCsv = reportCsv;
+
   TM.register('friends', function (root) {
     if (!on()) return notConfigured(root, 'Friends', 'circle-user');
     gate(root, 'Friends', 'circle-user', function () { showFriends(root); });

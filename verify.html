@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Verify a Typing Master certificate</title>
+<style>
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0b1026; color: #e8ecff; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; }
+  main { width: 100%; max-width: 560px; background: #151a3a; border: 1px solid #2a3170; border-radius: 16px; padding: 28px; }
+  h1 { font-size: 22px; margin: 0 0 6px; color: #fbbf24; }
+  p { line-height: 1.5; }
+  .muted { color: #a5b0d9; font-size: 14px; }
+  form { display: flex; gap: 8px; margin: 18px 0; flex-wrap: wrap; }
+  input { flex: 1; min-width: 180px; padding: 10px 12px; border-radius: 8px; border: 1px solid #2a3170; background: #0b1026; color: #fff; font-size: 18px; letter-spacing: 2px; text-transform: uppercase; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  button { padding: 10px 18px; border-radius: 8px; border: 0; background: #fbbf24; color: #0b1026; font-weight: 700; cursor: pointer; font-size: 15px; }
+  button:disabled { opacity: .6; cursor: default; }
+  .result { margin-top: 18px; padding: 16px; border-radius: 12px; border: 1px solid #2a3170; background: #0b1026; }
+  .result.ok { border-color: #22c55e; }
+  .result.bad { border-color: #ef4444; }
+  .result b { color: #fff; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 12px 0 0; }
+  dt { color: #a5b0d9; }
+  dd { margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Certificate verification</h1>
+  <p class="muted">Enter the 10-character code printed on a Typing Master certificate. Only the name, speed, accuracy, games and issue date are shown.</p>
+  <form id="vf">
+    <input id="code" maxlength="10" placeholder="ABCDE23456" autocomplete="off" spellcheck="false" aria-label="Certificate code">
+    <button id="go" type="submit">Verify</button>
+  </form>
+  <div id="out" role="status" aria-live="polite"></div>
+</main>
+<script src="config.runtime.js"></script>
+<script>
+(function () {
+  'use strict';
+  var out = document.getElementById('out'), input = document.getElementById('code'), btn = document.getElementById('go');
+  var CODE_RE = /^[A-HJ-NP-Z2-9]{10}$/;
+
+  function show(cls, title, rows) {
+    out.textContent = '';
+    var box = document.createElement('div'); box.className = 'result ' + cls;
+    var h = document.createElement('p'); var b = document.createElement('b'); b.textContent = title; h.appendChild(b); box.appendChild(h);
+    if (rows) {
+      var dl = document.createElement('dl');
+      rows.forEach(function (r) {
+        var dt = document.createElement('dt'); dt.textContent = r[0];
+        var dd = document.createElement('dd'); dd.textContent = r[1];
+        dl.appendChild(dt); dl.appendChild(dd);
+      });
+      box.appendChild(dl);
+    }
+    out.appendChild(box);
+  }
+
+  function verify(code) {
+    var cfg = window.TM_CONFIG || {};
+    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
+      show('bad', 'Verification is not available on this copy of the site.', [['Reason', 'The online server is not configured.']]);
+      return;
+    }
+    btn.disabled = true;
+    fetch(cfg.supabaseUrl.replace(/\/+$/, '') + '/rest/v1/rpc/tm_verify_certificate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + cfg.supabaseAnonKey },
+      body: JSON.stringify({ p_code: code })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      if (d && d.valid) {
+        show('ok', 'Valid certificate', [
+          ['Name', d.name], ['Best speed', d.wpm + ' WPM'], ['Average accuracy', d.acc + '%'],
+          ['Games counted', String(d.games)], ['Issued', d.issued_on]
+        ]);
+      } else {
+        show('bad', 'Not valid', [['Reason', (d && d.reason) || 'No certificate has this code.']]);
+      }
+    }).catch(function () {
+      show('bad', 'Could not check this code right now.', [['Try again', 'Check your connection and press Verify again.']]);
+    }).then(function () { btn.disabled = false; });
+  }
+
+  document.getElementById('vf').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var code = input.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!CODE_RE.test(code)) { show('bad', 'That does not look like a certificate code.', [['Format', '10 letters or digits, without 0, 1, I or O.']]); return; }
+    verify(code);
+  });
+
+  var q = new URLSearchParams(window.location.search).get('code');
+  if (q) { input.value = q.toUpperCase(); document.getElementById('vf').dispatchEvent(new Event('submit', { cancelable: true })); }
+})();
+</script>
+</body>
+</html>

@@ -184,7 +184,7 @@ function; tables are not writable directly. Tests for it: `tests/v2_sql_test.sql
 | 5 | Classroom mode | No | Yes: teacher creates a class and join code; assignments with due dates; student progress |
 | 6 | Friends & social | No | Yes: friend codes; both sides accept; names and public numbers only |
 | 7 | Keyboard heatmap | Yes: per-key error rates from valid games | – |
-| 8 | Certificate generator | Yes: unlocked by real results (10 games at 90%+, one at 30+ WPM); PNG download | – |
+| 8 | Certificate generator | Yes: unlocked by real results (10 games at 90%+, one at 30+ WPM); PNG download (not verifiable online) | Yes, when signed in: the server issues a verifiable certificate (`verify.html`) |
 | 9 | Multilingual typing | Partly: Urdu sentences, right-to-left layout, Urdu main menu labels. The rest of the interface is still English | – |
 | 10 | Installable PWA / offline | Yes: service worker caches the app shell; the game opens with no network | – |
 | 11 | Personal goals | Yes: daily and weekly targets | – |
@@ -206,5 +206,31 @@ Important limits:
 - Friend codes are random 8-character codes. There is no search by name, by design.
 - Setting up Supabase is a manual step for the site owner (SQL Editor, environment variables). Nothing in this repository contains a service-role key.
 
-For the complete change list and test results see `CHANGELOG.md` and `docs/V2_FINAL_REPORT.md`.
+For the complete change list and test results see `CHANGELOG.md` and `docs/V2_FINAL_REPORT.md`. Section 11 covers the V3 additions.
+
+## 11. V3 features (setup and limits)
+
+Run `supabase/v3_features.sql` after `supabase/v2_features.sql`. It is additive and idempotent and deletes no data. Tests:
+`tests/v3_sql_test.sql` (40 checks, database layer) and `tests/v3_ui_test.py` (25 browser checks through the test bridge).
+
+| Feature | Works without a server | Needs Supabase (v3 migration) |
+|---------|------------------------|-------------------------------|
+| Verifiable certificates | No: the PNG is still made on the device, marked as not verifiable | Yes: signed-in players get a server-issued certificate. The server checks its own runs: 10 unflagged runs with 100+ characters and 90%+ accuracy, best WPM 30+. Anyone can check a code at `verify.html`. The PNG prints the link. |
+| Cloud backup | Use the file backup (Profile → Download backup) | Yes: one saved copy per account (up to 2 MB, saved at most every 10 s). Restoring asks first and replaces the local progress of the players in the backup. |
+| Battle invitations | No | Yes: invite an accepted friend to a race room. Invitations last 15 minutes and at most 5 can be pending per 15 minutes. Accepting joins the room and opens the lobby. |
+| Teacher report | No | Yes: the teacher downloads a CSV of assignment results (teacher only). Cells that begin with `= + - @` are escaped. |
+| Online analytics (admin) | No | Yes: admin module 22 shows platform totals from the server. Players cannot read them. |
+| Google sign-in | No | Yes, after setup (below). |
+
+Setup for Google sign-in (site owner, once):
+1. In Supabase, Authentication → Providers → Google: enable it and enter the Google OAuth client ID and secret from Google Cloud.
+2. In Supabase, Authentication → URL configuration: set the site URL to your deployed address, and add the same address (with `/` at the end) to the redirect allow-list.
+3. Nothing in the repository contains the Google secret. It is entered only in the Supabase dashboard.
+
+Important limits:
+- Google sign-in, the live Supabase project and the verification page on the real domain have not been tested against live services. The tests use a local PostgreSQL database with the same SQL and a stand-in client.
+- Verification only proves that the server issued a code. A code can be revoked (`tm_certificates.revoked`) but there is no admin screen for it yet.
+- Cloud backup stores the same data as the file backup: every player profile on this device and the settings. Only the signed-in account can read its backup. The backup is stored as plain data and is not encrypted.
+- Push notifications, a complete Urdu translation of every screen, more typing languages and automatic refresh of the tournament board are not done. The rest of this list is in `docs/V2_FINAL_REPORT.md`.
+
 

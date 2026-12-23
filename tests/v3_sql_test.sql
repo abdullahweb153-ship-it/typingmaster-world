@@ -17,10 +17,10 @@ grant execute on function t.owner_text(text) to anon, authenticated;
 
 -- ===== fixtures =====
 insert into auth.users (id, email, raw_user_meta_data) values
- ('eeeeeeee-0000-0000-0000-000000000001', 'ali@test.com',   '{"username":"Ali"}'),
- ('eeeeeeee-0000-0000-0000-000000000003', 'sam@test.com',   '{"username":"Sam"}'),
- ('eeeeeeee-0000-0000-0000-000000000004', 'omar@test.com',  '{"username":"Omar"}'),
- ('eeeeeeee-0000-0000-0000-000000000005', 'fizza@test.com', '{"username":"Fizza"}')
+ ('eeeeeeee-0000-0000-0000-000000000001', 'v3-ali@test.com',   '{"username":"Ali"}'),
+ ('eeeeeeee-0000-0000-0000-000000000003', 'v3-sam@test.com',   '{"username":"Sam"}'),
+ ('eeeeeeee-0000-0000-0000-000000000004', 'v3-omar@test.com',  '{"username":"Omar"}'),
+ ('eeeeeeee-0000-0000-0000-000000000005', 'v3-fizza@test.com', '{"username":"Fizza"}')
 on conflict do nothing;
 insert into public.tm_admins (user_id) values ('eeeeeeee-0000-0000-0000-000000000001') on conflict do nothing;
 -- Sam: 10 valid qualifying runs (90%+ accuracy, 100+ chars, 35 WPM); Omar: 10 runs that are all flagged
