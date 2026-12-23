@@ -21,4 +21,7 @@ $P -d tm_v2 -q -f sb_stub.sql >/dev/null 2>&1; $P -d tm_v2 -q -v ON_ERROR_STOP=1
 $P -d tm_v2 -q -v ON_ERROR_STOP=1 -f ../supabase/v2_features.sql >/dev/null 2>&1 || echo "V2 MIGRATION FAILED" >> summary.txt
 $P -d tm_v2 -q -f v2_sql_test.sql 2>&1 | grep -E "PASS|FAIL" | sed 's/.*NOTICE:  //' > out_v2_sql.txt
 echo "V2 SQL:             $(grep -c '^PASS' out_v2_sql.txt) passed, $(grep -c '^FAIL' out_v2_sql.txt) failed" >> summary.txt
+$P -d tm_v2 -q -v ON_ERROR_STOP=1 -f ../supabase/v3_features.sql >/dev/null 2>&1 || echo "V3 MIGRATION FAILED" >> summary.txt
+$P -d tm_v2 -q -f v3_sql_test.sql 2>&1 | grep -E "PASS|FAIL|ERROR" | sed 's/.*NOTICE:  //' > out_v3_sql.txt
+echo "V3 SQL:             $(grep -c '^PASS' out_v3_sql.txt) passed, $(grep -c -E '^FAIL|ERROR' out_v3_sql.txt) failed" >> summary.txt
 cat summary.txt
