@@ -249,4 +249,76 @@ window.TM = window.TM || {};
         if (o.players) TM.Store.importAll(o.players); if (o.admins && o.admins.list && o.admins.list.length) A.saveAccounts(o.admins); TM.resetContentCache(); A.log('Restored backup'); TM.toast(I('check') + ' Backup restored', 'good'); A.markDirty(); }); }).catch(function (e) { TM.toast(esc(e.message), 'bad'); }); };
     $('#bk-reset').onclick = function () { TM.confirm('Reset all content to the original defaults (in the draft)?', function () { A.saveDraft(TM.clone(TM.DEFAULT_CONTENT), 'reset content to defaults'); TM.toast(I('check') + ' Draft reset – press Publish to apply.', 'good'); }); };
   } });
+
+  /* 21 – Scheduler & Tournaments (feature 19). Online: the server publishes due content (tm_apply_due_publishes).
+     Local (no server): the schedule is kept in this browser and runs the next time this admin panel opens. */
+  var SCHED_KEY = 'tm_schedule_local';
+  A.applyDueLocal = function () {
+    var list = TM.ls.get(SCHED_KEY, []), now = Date.now();
+    var due = list.filter(function (x) { return Date.parse(x.at) <= now; });
+    if (!due.length) return false;
+    due.sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); });
+    var newest = due[due.length - 1];
+    TM.ls.set('tm_content_published', { data: newest.data, at: new Date().toISOString(), by: 'scheduled' });
+    TM.resetContentCache();
+    TM.ls.set(SCHED_KEY, list.filter(function (x) { return due.indexOf(x) < 0; }));
+    return true;
+  };
+  function localIso(v) { return v ? new Date(v).toISOString() : null; }
+  A.register({ title: 'Scheduler & Tournaments', icon: 'calendar-day', render: function (el) {
+    var online = A.mode() === 'online' && A.online;
+    el.innerHTML = '<div class="panel"><h2>' + I('calendar-day') + ' Scheduled publishing</h2>' +
+      '<p class="small muted">Schedule the current <b>draft</b> to go live at a set time. ' + (online ? 'The server publishes it at that time, even when no admin page is open.' : 'Local mode: it goes live the next time the Scheduler screen is opened in this browser after that time.') + '</p>' +
+      '<div class="row"><input type="datetime-local" id="sc-at"><button class="btn primary" id="sc-add">' + I('calendar-day') + ' Schedule draft</button></div><div id="sc-list" style="margin-top:12px"></div></div>' +
+      (online ? '<div class="panel" style="margin-top:16px"><h2>' + I('trophy') + ' Tournaments</h2><div class="grid g2" style="gap:8px">' +
+        '<label class="f">Title<input id="tn-t" maxlength="60"></label><label class="f">Starts<input id="tn-s" type="datetime-local"></label><label class="f">Ends<input id="tn-e" type="datetime-local"></label></div>' +
+        '<label class="f" style="margin-top:8px">Text (20–2000 normal keyboard characters)<textarea id="tn-x" rows="3" maxlength="2000"></textarea></label>' +
+        '<button class="btn primary" id="tn-add" style="margin-top:8px">' + I('plus') + ' Create tournament</button>' +
+        '<p class="small muted">Players can see the text only after the start time. Results are checked by the server.</p><div id="tn-list" style="margin-top:12px"></div></div>'
+        : '<p class="small muted" style="margin-top:12px">Tournaments need the online server (see supabase/v2_features.sql and the README).</p>');
+    function refresh() {
+      var box = el.querySelector('#sc-list');
+      if (online) {
+        TM.Online.scheduleList().then(function (rows) {
+          box.innerHTML = rows.length ? rows.map(function (r) { return '<div class="row" style="justify-content:space-between;margin:6px 0"><span>' + new Date(r.publish_at).toLocaleString() + (r.applied_at ? ' · published' : ' · waiting') + '</span>' +
+            (r.applied_at ? '' : '<button class="btn sm danger" data-cancel="' + r.id + '">' + I('trash') + ' Cancel</button>') + '</div>'; }).join('') : '<p class="muted">Nothing scheduled.</p>';
+          box.querySelectorAll('[data-cancel]').forEach(function (b) { b.onclick = function () { TM.Online.scheduleCancel(b.getAttribute('data-cancel')).then(refresh).catch(function (e) { TM.toast(esc(e.message), 'bad'); }); }; });
+        }).catch(function (e) { box.innerHTML = '<p class="muted">' + esc(e.message) + '</p>'; });
+      } else {
+        A.applyDueLocal();
+        var list = TM.ls.get(SCHED_KEY, []);
+        box.innerHTML = list.length ? list.map(function (r, i) { return '<div class="row" style="justify-content:space-between;margin:6px 0"><span>' + new Date(r.at).toLocaleString() + ' · waiting</span><button class="btn sm danger" data-cancel="' + i + '">' + I('trash') + ' Cancel</button></div>'; }).join('') : '<p class="muted">Nothing scheduled.</p>';
+        box.querySelectorAll('[data-cancel]').forEach(function (b) { b.onclick = function () { var l = TM.ls.get(SCHED_KEY, []); l.splice(Number(b.getAttribute('data-cancel')), 1); TM.ls.set(SCHED_KEY, l); refresh(); }; });
+      }
+    }
+    el.querySelector('#sc-add').onclick = function () {
+      try {
+        A.guard();
+        var at = el.querySelector('#sc-at').value; if (!at || Date.parse(at) <= Date.now()) throw new Error('Pick a time in the future.');
+        var data = A.draft();
+        if (online) TM.Online.schedulePublish(localIso(at), data).then(function () { TM.toast(I('check') + ' Scheduled.', 'good'); refresh(); }).catch(function (e) { TM.toast(esc(e.message), 'bad', 4500); });
+        else { var l = TM.ls.get(SCHED_KEY, []); l.push({ id: TM.uid(), at: localIso(at), data: data }); TM.ls.set(SCHED_KEY, l); TM.toast(I('check') + ' Scheduled in this browser.', 'good'); refresh(); }
+      } catch (e) { TM.toast(I('triangle-exclamation') + ' ' + esc(e.message), 'bad', 4500); }
+    };
+    if (online) {
+      function tnList() {
+        TM.Online.tournamentList().then(function (rows) {
+          el.querySelector('#tn-list').innerHTML = rows.length ? rows.map(function (t) { return '<div class="small" style="margin:4px 0">' + esc(t.title) + ' · ' + t.state + ' · ' + t.entries + ' players</div>'; }).join('') : '<p class="muted small">No tournaments yet.</p>';
+        }).catch(function (e) { TM.toast(esc(e.message), 'bad'); });
+      }
+      el.querySelector('#tn-add').onclick = function () {
+        try {
+          A.guard();
+          var t = TM.valid.text(el.querySelector('#tn-t').value, 1, 60), x = el.querySelector('#tn-x').value.replace(/\s+/g, ' ').trim();
+          var s = el.querySelector('#tn-s').value, e2 = el.querySelector('#tn-e').value;
+          if (!t) throw new Error('Give the tournament a title.');
+          if (x.length < 20 || !TM.valid.typeable(x)) throw new Error('Text: 20+ normal keyboard characters.');
+          if (!s || !e2 || Date.parse(e2) <= Date.parse(s)) throw new Error('The end must be after the start.');
+          TM.Online.adminCreateTournament(t, x, localIso(s), localIso(e2)).then(function () { TM.toast(I('check') + ' Tournament created.', 'good'); tnList(); }).catch(function (er) { TM.toast(esc(er.message), 'bad', 4500); });
+        } catch (er) { TM.toast(I('triangle-exclamation') + ' ' + esc(er.message), 'bad', 4500); }
+      };
+      tnList();
+    }
+    refresh();
+  } });
 })(window.TM);

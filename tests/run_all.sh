@@ -14,5 +14,11 @@ $P -d tm_sql -q -v ON_ERROR_STOP=1 -f ../supabase/admin_security_hardening.sql >
 $P -d tm_sql -q -f admin_security_test.sql 2>&1 | grep -E "PASS|FAIL" | sed 's/.*NOTICE:  //' > out_admin_security_sql.txt
 echo "Admin security SQL:  $(grep -c '^PASS' out_admin_security_sql.txt) passed, $(grep -c '^FAIL' out_admin_security_sql.txt) failed" >> summary.txt
 [ -d node_modules/jsdom ] && node admin_security_frontend_test.js 2>&1 | grep -E "^(PASS|FAIL|FRONT)" > out_admin_security_frontend.txt && echo "Admin security page: $(tail -1 out_admin_security_frontend.txt)" >> summary.txt
-for t in game_test features_ui_test admin_test multiplayer_test; do timeout 900 python3 $t.py > out_$t.txt 2>&1; echo "$t: $(grep -E 'passed' out_$t.txt | tail -1)" >> summary.txt; done
+for t in game_test features_ui_test social_online_test admin_test multiplayer_test; do timeout 900 python3 $t.py > out_$t.txt 2>&1; echo "$t: $(grep -E 'passed' out_$t.txt | tail -1)" >> summary.txt; done
+# V2 database layer: fresh database with stub + schema + v2 migration, then the V2 SQL tests
+$P -c "drop database if exists tm_v2" -c "create database tm_v2" 2>/dev/null
+$P -d tm_v2 -q -f sb_stub.sql >/dev/null 2>&1; $P -d tm_v2 -q -v ON_ERROR_STOP=1 -f ../supabase/schema.sql >/dev/null 2>&1 || echo "SCHEMA FAILED (v2)" >> summary.txt
+$P -d tm_v2 -q -v ON_ERROR_STOP=1 -f ../supabase/v2_features.sql >/dev/null 2>&1 || echo "V2 MIGRATION FAILED" >> summary.txt
+$P -d tm_v2 -q -f v2_sql_test.sql 2>&1 | grep -E "PASS|FAIL" | sed 's/.*NOTICE:  //' > out_v2_sql.txt
+echo "V2 SQL:             $(grep -c '^PASS' out_v2_sql.txt) passed, $(grep -c '^FAIL' out_v2_sql.txt) failed" >> summary.txt
 cat summary.txt

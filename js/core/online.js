@@ -35,7 +35,7 @@ window.TM = window.TM || {};
     submitResult: function (r) { return rpc('tm_submit_result', { p_mode: r.mode, p_chars: r.chars, p_correct_chars: r.correctChars, p_keys: r.keys || r.chars, p_correct_keys: r.correctKeys || r.correctChars, p_ms: Math.round(r.ms) }); },
     leaderboard: function (mode) { return rpc('tm_leaderboard', { p_mode: mode || 'all' }); },
     isAdmin: function () { return rpc('tm_is_admin'); },
-    loadContent: async function () { await this.ready(); var r = await sb.from('tm_content').select('data, updated_at').eq('id', 'published').maybeSingle(); if (r.error) throw err(r.error); return r.data; },
+    loadContent: async function () { await this.ready(); await sb.rpc('tm_apply_due_publishes').catch(function () { /* scheduler is best effort; the published content is still read */ }); var r = await sb.from('tm_content').select('data, updated_at').eq('id', 'published').maybeSingle(); if (r.error) throw err(r.error); return r.data; },
     publishContent: function (data) { return rpc('tm_publish_content', { p_data: data }); },
     adminPlayers: function () { return rpc('tm_admin_players'); },
     adminAddAdmin: function (email) { return rpc('tm_admin_add', { p_email: email }); },
@@ -45,6 +45,39 @@ window.TM = window.TM || {};
     roomState: function (code) { return rpc('tm_room_state', { p_code: code }); },
     roomStart: function (code) { return rpc('tm_room_start', { p_code: code }); },
     roomProgress: function (code, typed, correct, errors) { return rpc('tm_room_progress', { p_code: code, p_typed: typed, p_correct: correct, p_errors: errors }); },
-    roomLeave: function (code) { return rpc('tm_room_leave', { p_code: code }); }
+    roomLeave: function (code) { return rpc('tm_room_leave', { p_code: code }); },
+    roomSpectate: function (code) { return rpc('tm_room_spectate', { p_code: code }); },
+    /* ---- V2: friends (friend codes, both sides accept) ---- */
+    friendCode: function () { return rpc('tm_my_friend_code'); },
+    friendRequest: function (code) { return rpc('tm_friend_request', { p_code: code }); },
+    friendRespond: function (other, accept) { return rpc('tm_friend_respond', { p_other: other, p_accept: !!accept }); },
+    friendRemove: function (other) { return rpc('tm_friend_remove', { p_other: other }); },
+    friendList: function () { return rpc('tm_friend_list'); },
+    /* ---- V2: classrooms ---- */
+    classCreate: function (name) { return rpc('tm_class_create', { p_name: name }); },
+    classJoin: function (code) { return rpc('tm_class_join', { p_code: code }); },
+    classList: function () { return rpc('tm_class_list'); },
+    classDetail: function (id) { return rpc('tm_class_detail', { p_class: id }); },
+    assignmentCreate: function (classId, title, text, due) { return rpc('tm_assignment_create', { p_class: classId, p_title: title, p_text: text, p_due: due || null }); },
+    assignmentGet: function (id) { return rpc('tm_assignment_get', { p_id: id }); },
+    assignmentSubmit: function (id, r) { return rpc('tm_assignment_submit', runArgs(id, 'p_id', r)); },
+    /* ---- V2: tournaments ---- */
+    tournamentList: function () { return rpc('tm_tournament_list'); },
+    tournamentSubmit: function (id, r) { return rpc('tm_tournament_submit', runArgs(id, 'p_id', r)); },
+    tournamentBoard: function (id) { return rpc('tm_tournament_board', { p_id: id }); },
+    adminCreateTournament: function (title, text, starts, ends) { return rpc('tm_admin_create_tournament', { p_title: title, p_text: text, p_starts: starts, p_ends: ends }); },
+    /* ---- V2: weekly seasons (server ranking by XP) ---- */
+    seasonBoard: function (weekDate) { return rpc('tm_season_board', { p_week: weekDate || null }); },
+    seasonClose: function (weekDate) { return rpc('tm_season_close', { p_week: weekDate }); },
+    /* ---- V2: scheduled content (admin) ---- */
+    schedulePublish: function (at, data) { return rpc('tm_schedule_publish', { p_at: at, p_data: data }); },
+    scheduleList: function () { return rpc('tm_schedule_list'); },
+    scheduleCancel: function (id) { return rpc('tm_schedule_cancel', { p_id: id }); }
   };
+  /* arguments of the checked run functions: the server re-checks these counts, the client never sends a score */
+  function runArgs(id, idName, r) {
+    var a = {}; a[idName] = id;
+    a.p_chars = r.chars; a.p_correct_chars = r.correctChars; a.p_keys = r.keys || r.chars; a.p_correct_keys = r.correctKeys || r.correctChars; a.p_ms = Math.round(r.ms);
+    return a;
+  }
 })(window.TM);

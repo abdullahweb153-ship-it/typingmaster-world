@@ -89,7 +89,7 @@ Modules:
 ## 5. Online mode (optional, free) – real multiplayer, online leaderboard, server-checked results
 1. Create a free project at <https://supabase.com>.
 2. In the project, open **SQL Editor** and run `supabase/schema.sql`. It is safe to run twice and deletes no data.
-   Then run `supabase/admin_security_hardening.sql` the same way (also safe to run twice), and finally `supabase/admin_security_audit.sql` – every row must say OK (see §9).
+   Then run `supabase/admin_security_hardening.sql` the same way (also safe to run twice), and then `supabase/v2_features.sql` (V2 online features, see §10), and finally `supabase/admin_security_audit.sql` – every row must say OK (see §9).
 3. Set these environment variables in Netlify (Site configuration → Environment variables):
    - `SUPABASE_URL` = your Supabase Project URL
    - `SUPABASE_ANON_KEY` = your Supabase **publishable/anon public key**
@@ -103,6 +103,7 @@ Modules:
    - The Online tab of the leaderboard
    - Server-checked results
    - Admin sign-in by e-mail, where publishing writes to the `tm_content` table and every player loads it
+   - V2: Global Tournaments, Classroom, Friends, Spectate a race, weekly season settlement, and scheduled publishing (see §10)
 
 Without step 3 everything else still works offline.
 
@@ -124,12 +125,16 @@ js/core/              util, store (save system), rewards (levels/XP/coins), engi
                       audio-fx (sounds, music, particles), online (Supabase), three-bg (3D menu), icons (Font Awesome bundle)
 js/ui/                app (navigation, modal, top bar), screens (menus, profile, shop, settings, learn, finger)
 js/modes/             run (practice, time, sentence, paragraph, endless, daily, lessons), rain, race, multi
-js/admin/             admin (login, draft/publish, list editor), modules (the 20 modules)
+js/admin/             admin (login, draft/publish, list editor), modules (the 21 modules, incl. Scheduler & Tournaments)
+js/features/          progress (ledger, anti-cheat, goals, seasons, certificate rules), tools (analytics, heatmap, path, custom tests,
+                      playlists, challenges, replay, accessibility), social (online tournaments, classroom, friends, spectate)
 js/vendor/            three.min.js, supabase.js (official libraries, MIT licence)
 assets/img/           real photos (see credits)
 assets/icons/         Twemoji SVG icons + Font Awesome licence
 assets/fonts/         Inter, Orbitron, JetBrains Mono (SIL OFL)
 supabase/schema.sql   database tables, row-level security and checked functions
+supabase/v2_features.sql  V2 tables and functions: anti-cheat v2, friends, classes, tournaments, seasons, spectating, scheduler
+sw.js                 service worker (offline app shell; admin and Supabase never cached)
 tests/                automated test scripts and fixtures
 ```
 
@@ -164,3 +169,42 @@ tests/                automated test scripts and fixtures
 - **Removing an admin:** `delete from public.tm_admins where user_id = (select id from auth.users where email = 'person@example.com');` – access ends at the next server check (30 s at the latest).
 - **Never** put the `service_role` key in `config.js` or in any file you deploy.
 - Tests: `tests/admin_security_test.sql` (database, real PostgreSQL) and `tests/admin_security_frontend_test.js` (admin page in a simulated browser: `npm i jsdom@24`).
+
+## 10. V2 features (what works where)
+
+Run `supabase/v2_features.sql` after `schema.sql` (section 5). It is idempotent and deletes no data. Every write goes through a checked
+function; tables are not writable directly. Tests for it: `tests/v2_sql_test.sql` (73 checks) and `tests/social_online_test.py`.
+
+| # | Feature | Works without a server | Needs Supabase (v2 migration) |
+|---|---------|------------------------|-------------------------------|
+| 1 | Advanced analytics | Yes: profile report from your own valid games | – |
+| 2 | Smart learning path | Yes: suggested level, weak-key drill, words/sentences/paragraph | – |
+| 3 | Global tournaments | No | Yes: admin creates timed events; text shown when the window opens; best result per player; live board |
+| 4 | Custom typing tests | Yes: create, play, share code (`TMTEST1.`), import with validation | – |
+| 5 | Classroom mode | No | Yes: teacher creates a class and join code; assignments with due dates; student progress |
+| 6 | Friends & social | No | Yes: friend codes; both sides accept; names and public numbers only |
+| 7 | Keyboard heatmap | Yes: per-key error rates from valid games | – |
+| 8 | Certificate generator | Yes: unlocked by real results (10 games at 90%+, one at 30+ WPM); PNG download | – |
+| 9 | Multilingual typing | Partly: Urdu sentences, right-to-left layout, Urdu main menu labels. The rest of the interface is still English | – |
+| 10 | Installable PWA / offline | Yes: service worker caches the app shell; the game opens with no network | – |
+| 11 | Personal goals | Yes: daily and weekly targets | – |
+| 12 | Accessibility & customisation | Yes: high contrast, wider spacing, plain background, screen size (Settings) | – |
+| 13 | Ghost replay | Yes: replays two of your last 30 runs | – |
+| 14 | Spectator mode | No | Yes: read-only view of a race room (polls every 1.5 s) |
+| 15 | Weekly seasons | Yes: local ranking on this device, paid once per week | Yes: server ranking by XP; the top player of a finished week is paid once |
+| 16 | Practice playlists | Yes: ordered list, completion ticked at 90%+ | – |
+| 17 | Performance comparison | Yes: week/month/last-10 comparisons | – |
+| 18 | Special challenges | Yes: five challenges, scored from real results, coins paid on first pass | – |
+| 19 | Admin content scheduler | Local only: runs when the Scheduler screen opens in that browser | Yes: the server publishes due content itself (`tm_apply_due_publishes`) |
+| 20 | Anti-cheat & score validation | Client checks: impossible speed and inconsistent counts earn nothing | Server checks: `tm_check_run` and `tm_run_is_suspect` on every result, tournament, and assignment |
+
+Important limits:
+- Anti-cheat is strong only on the server. Offline results are checked on the device, which a determined player can change.
+- Server rules: a run must last at least 1.5 s and at most one hour; the correct characters cannot exceed the typed characters; WPM above 250 is rejected; a perfect run above 220 WPM is flagged (not ranked, no XP); at most one result every 2 seconds and 1000 per day.
+- Weeks on the server start on Monday in UTC. On this device they start on Monday in local time.
+- Spectating and tournaments need an active internet connection. Nothing is faked when the server is missing: those screens say so.
+- Friend codes are random 8-character codes. There is no search by name, by design.
+- Setting up Supabase is a manual step for the site owner (SQL Editor, environment variables). Nothing in this repository contains a service-role key.
+
+For the complete change list and test results see `CHANGELOG.md` and `docs/V2_FINAL_REPORT.md`.
+

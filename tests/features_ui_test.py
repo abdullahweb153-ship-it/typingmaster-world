@@ -34,6 +34,8 @@ with sync_playwright() as p:
     pg.select_option("#pf-cmp", "month"); ok("comparison switches range without errors", pg.locator("#pf-cmp-out table").count() == 1)
 
     # ---------- custom tests: create, share code, import ----------
+    pg.evaluate("TM.go('tournaments')"); pg.wait_for_selector("text=Online server not connected")
+    ok("online screens say so when the server is not configured (no fake data)", pg.locator("text=Online server not connected").count() == 1)
     pg.evaluate("TM.go('customs')"); pg.wait_for_selector("#ct-n")
     pg.fill("#ct-n", "My words"); pg.fill("#ct-t", "The quick brown fox jumps over the lazy dog near the river bank.")
     pg.click("#ct-add"); pg.wait_for_timeout(200)

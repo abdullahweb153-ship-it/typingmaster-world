@@ -39,7 +39,12 @@ with sync_playwright() as p:
     pg.fill("#lg-p2", "Strong123"); pg.click("#lg button"); pg.wait_for_selector(".ad-side", timeout=8000)
     acc = pg.evaluate("JSON.parse(localStorage.getItem('tm_admins'))")["list"][0]
     ok("password stored only as PBKDF2 hash + salt", "Strong123" not in json.dumps(acc) and len(acc["hash"]) == 64 and len(acc["salt"]) == 32 and acc["role"] == "owner")
-    ok("20 admin modules", pg.locator("[data-m]").count() == 20)
+    ok("21 admin modules", pg.locator("[data-m]").count() == 21)
+    pg.click("[data-m='20']"); pg.wait_for_timeout(300)
+    ok("scheduler module (21) renders", pg.is_visible("text=Scheduled publishing"))
+    ok("local scheduler publishes a due schedule", pg.evaluate("""(() => { const past = new Date(Date.now() - 60000).toISOString();
+        TM.ls.set('tm_schedule_local', [{ id: 'x1', at: past, data: { v: 7 } }]); const r = TM.Admin.applyDueLocal();
+        return r === true && TM.ls.get('tm_content_published').by === 'scheduled' && TM.ls.get('tm_content_published').data.v === 7 && TM.ls.get('tm_schedule_local', []).length === 0; })()"""))
     pg.reload(); pg.wait_for_selector(".ad-side"); ok("session survives reload", True)
     pg.click("#ad-out"); pg.wait_for_selector("#lg-u"); ok("sign out returns to login", "Admin sign in" in pg.inner_text("body"))
     for i in range(2): pg.fill("#lg-u", "boss"); pg.fill("#lg-p", "wrong" + str(i)); pg.click("#lg button"); pg.wait_for_timeout(450)

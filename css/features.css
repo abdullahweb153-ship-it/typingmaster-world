@@ -33,3 +33,7 @@ html.a11y-nobg body { background: var(--bg) !important; }
 /* Urdu / right-to-left */
 html[dir="rtl"] .feat-extra .panel h2, html[dir="rtl"] .tool-tile { text-align: right; }
 html[dir="rtl"] .hm { direction: ltr; }
+
+/* Online screens */
+.code-big { font-size: 26px; letter-spacing: .25em; font-weight: 800; font-family: monospace; }
+#sp-view .lane b { font-size: 15px; }

@@ -1,0 +1,36 @@
+# Changelog
+
+## 2.0.0 – V2 features (branch `feature/typing-master-20-features`, not yet released)
+
+### Added
+- **Analytics & progress:** daily report, keyboard heatmap, smart learning path with weak-key drill, personal daily/weekly goals,
+  performance comparison (week, month, last 10), certificate generator (PNG, unlocked by real results), weekly season board on the device.
+- **Practice:** custom tests with share codes (`TMTEST1.`), practice playlists, five special challenges (coins on first pass),
+  ghost replay of your last 30 runs, Urdu practice sentences.
+- **Accessibility & language:** high contrast, wider spacing, plain background (no photos or 3D), screen size, Urdu menu with right-to-left layout.
+- **Offline:** service worker (`sw.js`) caches the app shell; admin pages and runtime config are never cached.
+- **Online (Supabase, `supabase/v2_features.sql`):** global tournaments, classroom (classes, assignments, progress),
+  friends with friend codes, read-only spectating of race rooms, weekly season ranking and once-per-week payout,
+  server-side scheduled publishing, and server anti-cheat on every timed result.
+- **Admin:** module 21 "Scheduler & Tournaments" (online: server schedule and tournament creation; local: browser schedule).
+
+### Changed
+- Results now carry keystroke totals, backspace counts, and a timeline, used for analytics, heatmap and replay.
+- Suspicious results (perfect runs above 220 WPM) earn no XP or coins and are excluded from rankings.
+- `tm_submit_result` keeps its signature. It now also checks timing and daily limits, and stores XP and a flag.
+- Admin panel has 21 modules (was 20).
+- `loadContent` calls `tm_apply_due_publishes` first (best effort).
+
+### Fixed
+- Home screen Admin Login link restored (it was missing from the starting commit).
+- `tests/run_all.sh` generates the offline runtime config before the browser tests.
+- Multiplayer test: the generated `config.runtime.js` now receives the test's Supabase settings (it overrode them before).
+
+### Security
+- New tables have row-level security and no direct write grants; all writes go through checked functions.
+- Friend codes, class codes and tournament text are only readable through functions that check membership or time windows.
+- Admin-only functions are not executable by guests or signed-in non-admins (tested).
+
+### Migrations
+- `supabase/v2_features.sql` is additive and idempotent. It adds columns to `tm_scores` (`xp`, `flagged`) and `tm_players` (`friend_code`),
+  creates the new tables listed in `docs/V2_FINAL_REPORT.md`, and replaces `tm_submit_result` with the same signature. It deletes nothing.

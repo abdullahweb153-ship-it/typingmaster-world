@@ -236,7 +236,11 @@ window.TM = window.TM || {};
          ['playlists', 'list', 'Playlists', 'Group practice texts into a course'],
          ['challenges', 'trophy', 'Special Challenges', 'Five challenges with real scoring'],
          ['replay', 'clock', 'Ghost Replay', 'Compare two past runs side by side'],
-         ['urdu', 'globe', 'Urdu Typing', 'Urdu sentences, right-to-left']]
+         ['urdu', 'globe', 'Urdu Typing', 'Urdu sentences, right-to-left'],
+         ['tournaments', 'trophy', 'Global Tournaments', 'Official timed races (online)'],
+         ['classes', 'users', 'Classroom', 'Teacher assignments and student progress (online)'],
+         ['friends', 'circle-user', 'Friends', 'Add friends with a code (online)'],
+         ['spectate', 'eye', 'Spectate a Race', 'Watch a live race room, read only (online)']]
         .map(function (t) { return '<button class="tool-tile" data-tool="' + t[0] + '">' + I(t[1]) + '<b>' + t[2] + '</b><small>' + t[3] + '</small></button>'; }).join('') + '</div>';
       root.appendChild(tools);
       $$('[data-tool]', tools).forEach(function (b) { b.onclick = function () {
