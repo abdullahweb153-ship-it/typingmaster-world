@@ -43,13 +43,21 @@ window.TM = window.TM || {};
     if (!this.started) this.started = performance.now();
     var exp = this.expected(), ok = ch === exp, f = MAP[exp] || 'th';
     this.keys++; this.keyTot[exp] = (this.keyTot[exp] || 0) + 1; var fs = this.fingers[f] || (this.fingers[f] = { ok: 0, err: 0 });
-    if (ok) { this.correctKeys++; fs.ok++; } else { this.errors++; fs.err++; this.keyErr[exp] = (this.keyErr[exp] || 0) + 1; this.lastWrong = { ch: ch, exp: exp, pressedFinger: MAP[ch] || null, needFinger: f }; }
+    if (ok) { this.correctKeys++; fs.ok++; } else { this.errors++; fs.err++; this.keyErr[exp] = (this.keyErr[exp] || 0) + 1; this.noteMiss(); this.lastWrong = { ch: ch, exp: exp, pressedFinger: MAP[ch] || null, needFinger: f }; }
     if (!ok && this.strict) { this.onChange(this); return { ok: false, expected: exp, ch: ch, blocked: true }; }
     this.typed.push({ ch: ch, ok: ok });
     if (this.timeline.length < 2500) this.timeline.push([Math.round(this.elapsed()), this.correctChars()]);   // for ghost replay & rhythm checks
     this.onChange(this);
     if (this.typed.length >= this.text.length) this.finish();
     return { ok: ok, expected: exp, ch: ch };
+  };
+  /* Mistake review: remember the word being typed when a wrong key was pressed (once per position in this run). */
+  Session.prototype.noteMiss = function () {
+    var i = this.typed.length, a = this.text.lastIndexOf(' ', i - 1) + 1, b = this.text.indexOf(' ', i);
+    if (i === 0) a = 0;
+    var w = this.text.slice(a, b < 0 ? this.text.length : b);
+    if (!w || this.lastMissAt === a) return;
+    this.lastMissAt = a; (this.missed || (this.missed = [])).push(w);
   };
   Session.prototype.backspace = function (word) {
     if (this.finished || !this.typed.length || this.pausedAt) return;
@@ -59,7 +67,7 @@ window.TM = window.TM || {};
     this.onChange(this);
   };
   Session.prototype.extend = function (more) { this.text += more; };
-  Session.prototype.finish = function () { if (this.finished) return; this.finished = true; this.ended = performance.now(); if (this.pausedAt) { this.paused += this.ended - this.pausedAt; this.pausedAt = 0; } this.onChange(this); this.onFinish(this); };
+  Session.prototype.finish = function () { if (this.finished) return; this.finished = true; this.ended = performance.now(); if (this.missed && TM.Mistakes) TM.Mistakes.add(this.missed); if (this.pausedAt) { this.paused += this.ended - this.pausedAt; this.pausedAt = 0; } this.onChange(this); this.onFinish(this); };
   TM.TypingSession = Session;
 
   /* Turns a keyboard event into a typed character, Backspace, or null. Ignores shortcuts (Ctrl / Alt / Cmd). */

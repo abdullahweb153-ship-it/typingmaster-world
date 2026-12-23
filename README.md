@@ -237,3 +237,5 @@ Important limits:
 
 ## V4 setup
 Run `supabase/v4_admin.sql` after the V3 migration.
+
+See FEATURES.md, SUPABASE_SETUP.md and TEST_REPORT.md for V4 status.

@@ -44,3 +44,7 @@
 - Admin: certificate revoke/restore with reason; revoked players cannot reissue.
 - Admin: searchable activity log (content, admins, tournaments, certificates).
 - Setup: run `supabase/v4_admin.sql` in the Supabase SQL editor after v3.
+
+## V4 part 2
+- Mistake Review screen (Practice tools).
+- Weekly seasons settle on the server via pg_cron.

@@ -3,7 +3,7 @@
    - Admin pages/scripts and config.runtime.js: never cached (network only).
    - Supabase and any other cross-origin request: not handled, so it goes straight to the network.
    Bump CACHE when the shell changes. */
-var CACHE = 'tm-shell-v5';
+var CACHE = 'tm-shell-v6';
 var SHELL = [
   './', 'index.html', 'site.webmanifest',
   'css/main.css', 'css/seo.css', 'css/features.css',

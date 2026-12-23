@@ -249,7 +249,8 @@ window.TM = window.TM || {};
       var tools = document.createElement('div');
       tools.className = 'panel'; tools.style.marginTop = '16px';
       tools.innerHTML = '<h2>' + I('layer-group') + ' Practice tools</h2><div class="grid g2">' +
-        [['customs', 'pen', 'Custom Tests', 'Write your own text, share it with a code'],
+        [['mistakes', 'pen', 'Mistake Review', 'Practise the words you get wrong'],
+         ['customs', 'pen', 'Custom Tests', 'Write your own text, share it with a code'],
          ['playlists', 'list', 'Playlists', 'Group practice texts into a course'],
          ['challenges', 'trophy', 'Special Challenges', 'Five challenges with real scoring'],
          ['replay', 'clock', 'Ghost Replay', 'Compare two past runs side by side'],
@@ -282,6 +283,30 @@ window.TM = window.TM || {};
     if (!name || text.length < 20 || text.length > 2000) throw new Error('The test needs a name and 20–2000 characters.');
     return { name: name, text: text };
   };
+  /* ---------- mistake review ---------- */
+  TM.Mistakes = {
+    add: function (words) {
+      var p = TM.Store.player(); if (!p) return;
+      var m = p.missedWords || {};
+      words.forEach(function (w) { if (w.length <= 30) m['_' + w] = (m['_' + w] || 0) + 1; });
+      p.missedWords = {}; Object.keys(m).sort(function (x, y) { return m[y] - m[x]; }).slice(0, 100).forEach(function (k) { p.missedWords[k] = m[k]; });
+      TM.Store.save();
+    },
+    top: function (p, n) { var m = p.missedWords || {}; return Object.keys(m).sort(function (x, y) { return m[y] - m[x]; }).slice(0, n).map(function (k) { return { word: k.slice(1), count: m[k] }; }); }
+  };
+  TM.register('mistakes', function (root) {
+    var p = player(), list = TM.Mistakes.top(p, 20);
+    root.innerHTML = '<div class="head">' + back() + '<h2>' + I('pen') + ' Mistake Review</h2><p>Words where you pressed a wrong key, most frequent first.</p></div><div class="panel">' +
+      (list.length ? '<table class="t">' + list.map(function (r) { return '<tr><td><b>' + esc(r.word) + '</b></td><td>' + r.count + ' times</td></tr>'; }).join('') + '</table><button class="btn primary" id="mr-go">Practise these words</button> <button class="btn" id="mr-clear">Clear list</button>' : '<p class="muted">No mistakes recorded yet. Play a typing run first.</p>') + '</div>';
+    $$('[data-back]', root).forEach(function (b) { b.onclick = function () { TM.go('modes', null, { back: true }); }; });
+    if (!list.length) return;
+    $('#mr-go', root).onclick = function () {
+      var words = list.slice(0, 10).map(function (r) { return r.word; }), t = words.concat(words.slice().reverse()).join(' ');
+      TM.Run.start(runCfg('Mistake Review', 'Your missed words', t, 'intermediate', 'pen', { mode: 'custom' }));
+    };
+    $('#mr-clear', root).onclick = function () { p.missedWords = {}; save(); TM.go('mistakes'); };
+  });
+
   TM.register('customs', function (root) {
     var p = player(), list = p.customTests || [];
     root.innerHTML = '<div class="head">' + back() + '<h2>' + I('pen') + ' Custom Tests</h2><p>Write a test, play it, or share it. A share code can be pasted into another device.</p></div>' +
