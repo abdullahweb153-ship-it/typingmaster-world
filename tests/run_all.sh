@@ -25,3 +25,5 @@ $P -d tm_v2 -q -v ON_ERROR_STOP=1 -f ../supabase/v3_features.sql >/dev/null 2>&1
 $P -d tm_v2 -q -f v3_sql_test.sql 2>&1 | grep -E "PASS|FAIL|ERROR" | sed 's/.*NOTICE:  //' > out_v3_sql.txt
 echo "V3 SQL:             $(grep -c '^PASS' out_v3_sql.txt) passed, $(grep -c -E '^FAIL|ERROR' out_v3_sql.txt) failed" >> summary.txt
 cat summary.txt
+$P -d tm_v2 -q -v ON_ERROR_STOP=1 -f ../supabase/v4_admin.sql >/dev/null 2>&1 || echo "V4 MIGRATION FAILED"
+echo "V4 SQL: $($P -d tm_v2 -At -f v4_sql_test.sql 2>&1 | grep -c PASS) of 7 passed"

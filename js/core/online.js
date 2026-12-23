@@ -86,6 +86,9 @@ window.TM = window.TM || {};
     battleRespond: function (id, accept) { return rpc('tm_battle_respond', { p_id: id, p_accept: !!accept }); },
     /* ---- V3: teacher report and admin analytics (server-side role checks) ---- */
     classReport: function (classId) { return rpc('tm_class_report', { p_class: classId }); },
+    adminCertificates: function (q) { return rpc('tm_admin_certificates', { p_search: q }); },
+    adminCertificateSet: function (code, revoked, reason) { return rpc('tm_admin_certificate_set', { p_code: code, p_revoked: revoked, p_reason: reason }); },
+    adminLogs: function (q) { return rpc('tm_admin_logs', { p_search: q }); },
     adminStats: function () { return rpc('tm_admin_stats'); },
     /* ---- V3: optional Google sign-in (needs the Google provider enabled in Supabase; see README) ---- */
     signInGoogle: async function () {

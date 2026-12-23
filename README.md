@@ -234,3 +234,6 @@ Important limits:
 - Push notifications, a complete Urdu translation of every screen, more typing languages and automatic refresh of the tournament board are not done. The rest of this list is in `docs/V2_FINAL_REPORT.md`.
 
 
+
+## V4 setup
+Run `supabase/v4_admin.sql` after the V3 migration.

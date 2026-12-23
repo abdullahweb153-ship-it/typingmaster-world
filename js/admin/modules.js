@@ -331,4 +331,34 @@ window.TM = window.TM || {};
       }).join('') + '</table><p class="small muted">Flagged runs are left out of weekly seasons and certificates.</p>';
     }).catch(function (e) { el.querySelector('#oa-box').innerHTML = '<p class="muted">' + esc(e.message) + '</p>'; });
   } });
+  /* 23, 24 */ [
+    { title: 'Certificates', icon: 'circle-check', load: 'adminCertificates', head: ['Code', 'Name', 'WPM', 'Status', ''] },
+    { title: 'Activity log', icon: 'chart-line', load: 'adminLogs', head: ['When', 'Action', 'Target', 'Reason', 'Admin'] }
+  ].forEach(function (m) {
+    A.register({ title: m.title, icon: m.icon, render: function (el) {
+      if (!(A.mode() === 'online' && A.online)) { el.innerHTML = '<div class="panel"><p class="muted">This needs the online server (Supabase).</p></div>'; return; }
+      el.innerHTML = '<div class="panel"><h2>' + I(m.icon) + ' ' + m.title + '</h2><input type="search" placeholder="Search" aria-label="Search"> <button class="btn">Search</button><div style="overflow-x:auto"></div></div>';
+      var q = el.querySelector('input'), box = el.querySelector('div div');
+      function fail(e) { TM.toast(esc(e.message), 'bad', 4500); }
+      function cells(r) {
+        if (m.load === 'adminLogs') return [new Date(r.at).toLocaleString(), r.action, r.target, r.detail, String(r.actor || 'server').slice(0, 8)].map(esc);
+        return [esc(r.code), esc(r.name), esc(String(r.wpm)), r.revoked ? 'Revoked' : 'Valid', '<button class="btn" data-code="' + esc(r.code) + '" data-to="' + !r.revoked + '">' + (r.revoked ? 'Restore' : 'Revoke') + '</button>'];
+      }
+      function load() {
+        TM.Online[m.load](q.value).then(function (rows) {
+          box.innerHTML = rows.length ? '<table class="t"><tr><th>' + m.head.join('</th><th>') + '</th></tr>' + rows.map(function (r) { return '<tr><td>' + cells(r).join('</td><td>') + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">Nothing found.</p>';
+          box.querySelectorAll('[data-code]').forEach(function (b) {
+            b.onclick = function () {
+              /* two-step: first click asks for a reason, second click applies it */
+              var i = b.previousElementSibling;
+              if (!i) { i = document.createElement('input'); i.placeholder = 'Reason'; i.maxLength = 200; b.parentNode.insertBefore(i, b); i.focus(); return; }
+              try { A.guard(); } catch (e) { return fail(e); }
+              TM.Online.adminCertificateSet(b.dataset.code, b.dataset.to === 'true', i.value).then(load).catch(fail);
+            };
+          });
+        }).catch(fail);
+      }
+      el.querySelector('button').onclick = load; load();
+    } });
+  });
 })(window.TM);

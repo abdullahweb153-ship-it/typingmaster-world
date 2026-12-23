@@ -39,3 +39,8 @@
 ### Migrations
 - `supabase/v2_features.sql` is additive and idempotent. It adds columns to `tm_scores` (`xp`, `flagged`) and `tm_players` (`friend_code`),
   creates the new tables listed in `docs/V2_FINAL_REPORT.md`, and replaces `tm_submit_result` with the same signature. It deletes nothing.
+
+## V4 (part 1)
+- Admin: certificate revoke/restore with reason; revoked players cannot reissue.
+- Admin: searchable activity log (content, admins, tournaments, certificates).
+- Setup: run `supabase/v4_admin.sql` in the Supabase SQL editor after v3.
