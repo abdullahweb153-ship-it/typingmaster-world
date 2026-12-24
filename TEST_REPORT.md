@@ -1,3 +1,25 @@
 # V4 part 2 test run
 Passed: engine 32/32, features 36/36, mistake capture test, V4 SQL 7/7, V5 SQL 4/4.
 Not run: browser, multiplayer and page tests (Google Chrome not available), older SQL suites, mobile/desktop layout, offline.
+
+## V4 Part 5 status
+| Task | Status |
+|---|---|
+| 1 Urdu everywhere | Partial (unchanged from Part 4) |
+| 2 RTL | Partial: direction and 375px Settings width tested only |
+| 3 Push notification center | Not done in this part |
+| 4 Encrypted backup download | Done for player backup (optional passphrase); admin backup is not encrypted |
+| 5 Live tournament updates | Not done in this part |
+| 6 Certificate verification history | Not done in this part |
+| 7 Admin login/security history | Not done in this part |
+| 8 Mobile gaming | Not done in this part (width check only) |
+| 9 Scheduler automation | Not done in this part |
+| 10 Features 31-40 | Not done in this part |
+
+No new database migrations.
+## V4 Part 5 test run (local, Chromium, PostgreSQL 16)
+Node: engine 32, V2 features 36, security_frontend, mistakes, v4p4: pass.
+SQL: schema 44, admin security 46, V2 73, V3 40, V4 7/7, V5 4: pass.
+Browser: game 89, features UI 17, social 16, V3 UI 25, multiplayer 17, V4.5 8: pass.
+FAILING: admin_test (69 passed, 2 failed: module count, console file-not-found errors); admin_security_frontend_test.js (harness TypeError). Both also fail on 17915bb.
+The full run_all.sh exceeded the 290s tool limit, so suites were run in batches.

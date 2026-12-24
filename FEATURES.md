@@ -22,3 +22,19 @@
 ## V4 Part 4
 - 25 Encrypted backup: cloud backup is encrypted in the browser (AES-256-GCM, PBKDF2). Older unencrypted cloud copies still restore and stay unencrypted until saved again. File download backup is not encrypted. Not Live Verified.
 - 9, 21 Urdu / RTL: still Partial. Common buttons, headings and labels translate; paragraphs, messages, placeholders, composed labels and the admin panel remain English. RTL layout not browser verified.
+
+## V4 Part 5 status
+| Task | Status |
+|---|---|
+| 1 Urdu everywhere | Partial (unchanged from Part 4) |
+| 2 RTL | Partial: direction and 375px Settings width tested only |
+| 3 Push notification center | Not done in this part |
+| 4 Encrypted backup download | Done for player backup (optional passphrase); admin backup is not encrypted |
+| 5 Live tournament updates | Not done in this part |
+| 6 Certificate verification history | Not done in this part |
+| 7 Admin login/security history | Not done in this part |
+| 8 Mobile gaming | Not done in this part (width check only) |
+| 9 Scheduler automation | Not done in this part |
+| 10 Features 31-40 | Not done in this part |
+
+No new database migrations.

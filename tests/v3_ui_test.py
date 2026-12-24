@@ -100,11 +100,11 @@ try:
 
         # ---------- 2. Cloud backup: save, change locally, restore ----------
         sara.evaluate("TM.go('profile')"); sara.wait_for_selector("#cb-save")
-        sara.click("#cb-save"); ok("cloud backup saves for the signed-in player", wait_text(sara, "#cb-msg", "Saved to cloud", 12000))
+        sara.fill("#cb-pass", "correct horse battery"); sara.click("#cb-save"); ok("cloud backup saves for the signed-in player", wait_text(sara, "#cb-msg", "Saved to cloud", 12000))
         ok("server holds one backup for Sara", sql("select count(*) from public.tm_backups") == "1")
         sara.evaluate("() => { TM.Store.player().name = 'Changed'; TM.Store.save(); }")
         sara.evaluate("TM.go('profile')"); sara.wait_for_selector("#cb-load")
-        sara.click("#cb-load"); sara.wait_for_selector("#cf-yes"); sara.click("#cf-yes")
+        sara.fill("#cb-pass", "correct horse battery"); sara.click("#cb-load"); sara.wait_for_selector("#cf-yes"); sara.click("#cf-yes")
         sara.wait_for_function("() => TM.Store.player().name === 'Sara'", timeout=12000)
         ok("restore brings back the saved local progress", sara.evaluate("TM.Store.player().name") == "Sara")
 

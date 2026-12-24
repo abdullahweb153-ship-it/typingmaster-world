@@ -185,7 +185,8 @@ with sync_playwright() as p:
     png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAQ0lEQVR42u3PMQ0AAAgDoM2/aG3hpgQSyGQ7qgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBX7YB0YEB7VQ3TZUAAAAASUVORK5CYII=")
     open(HERE + "/_pic.png", "wb").write(png); pg.set_input_files("#pf-pic", HERE + "/_pic.png"); pg.wait_for_timeout(600); os.remove(HERE + "/_pic.png")
     ok("profile picture upload (resized, saved)", (P(pg)["avatar"] or "").startswith("data:image/jpeg") and pg.locator(".avatar.big").evaluate("e=>e.tagName") == "IMG")
-    with pg.expect_download() as dl: pg.click("#pf-exp")
+    pg.click("#pf-exp")
+    with pg.expect_download() as dl: pg.click("#bk-ok")
     backup = json.load(open(dl.value.path())); ok("export backup file", backup["kind"] == "player-backup" and len(backup["players"]) == 1)
     games = P(pg)["games"]
     pg.click("#pf-new"); pg.fill("#nm-i", "Sara"); pg.click("#nm-f button.primary"); pg.wait_for_timeout(400)
