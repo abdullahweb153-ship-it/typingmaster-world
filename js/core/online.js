@@ -32,7 +32,11 @@ window.TM = window.TM || {};
     },
     signOut: async function () { if (sb) await sb.auth.signOut(); user = null; },
     /* Server re-calculates WPM / accuracy from the raw counts and rejects impossible results. */
-    submitResult: function (r) { return rpc('tm_submit_result', { p_mode: r.mode, p_chars: r.chars, p_correct_chars: r.correctChars, p_keys: r.keys || r.chars, p_correct_keys: r.correctKeys || r.correctChars, p_ms: Math.round(r.ms) }); },
+    /* The server issues each attempt and measures the time itself. */
+    attemptStart: function (kind, ref) { return rpc('tm_attempt_start', { p_kind: kind, p_ref: ref || null }); },
+    beginRun: function () { this.run = this.attemptStart('practice'); this.run.catch(function () {}); },
+    submitResult: function (r) { var run = this.run; this.run = null; if (!run) return Promise.reject(new Error('No server attempt.'));
+      return run.then(function (id) { return rpc('tm_submit_result', { p_attempt: id, p_mode: r.mode, p_chars: r.chars, p_correct_chars: r.correctChars, p_keys: r.keys || r.chars, p_correct_keys: r.correctKeys || r.correctChars, p_ms: Math.round(r.ms) }); }); },
     leaderboard: function (mode) { return rpc('tm_leaderboard', { p_mode: mode || 'all' }); },
     isAdmin: function () { return rpc('tm_is_admin'); },
     loadContent: async function () { await this.ready(); await sb.rpc('tm_apply_due_publishes').catch(function () { /* scheduler is best effort; the published content is still read */ }); var r = await sb.from('tm_content').select('data, updated_at').eq('id', 'published').maybeSingle(); if (r.error) throw err(r.error); return r.data; },
@@ -60,10 +64,10 @@ window.TM = window.TM || {};
     classDetail: function (id) { return rpc('tm_class_detail', { p_class: id }); },
     assignmentCreate: function (classId, title, text, due) { return rpc('tm_assignment_create', { p_class: classId, p_title: title, p_text: text, p_due: due || null }); },
     assignmentGet: function (id) { return rpc('tm_assignment_get', { p_id: id }); },
-    assignmentSubmit: function (id, r) { return rpc('tm_assignment_submit', runArgs(id, 'p_id', r)); },
+    assignmentSubmit: function (id, r) { return rpc('tm_assignment_submit', typedArgs(id, r)); },
     /* ---- V2: tournaments ---- */
     tournamentList: function () { return rpc('tm_tournament_list'); },
-    tournamentSubmit: function (id, r) { return rpc('tm_tournament_submit', runArgs(id, 'p_id', r)); },
+    tournamentSubmit: function (id, r) { return rpc('tm_tournament_submit', typedArgs(id, r)); },
     tournamentBoard: function (id) { return rpc('tm_tournament_board', { p_id: id }); },
     adminCreateTournament: function (title, text, starts, ends) { return rpc('tm_admin_create_tournament', { p_title: title, p_text: text, p_starts: starts, p_ends: ends }); },
     /* ---- V2: weekly seasons (server ranking by XP) ---- */
@@ -100,10 +104,6 @@ window.TM = window.TM || {};
       return r.data;
     }
   };
-  /* arguments of the checked run functions: the server re-checks these counts, the client never sends a score */
-  function runArgs(id, idName, r) {
-    var a = {}; a[idName] = id;
-    a.p_chars = r.chars; a.p_correct_chars = r.correctChars; a.p_keys = r.keys || r.chars; a.p_correct_keys = r.correctKeys || r.correctChars; a.p_ms = Math.round(r.ms);
-    return a;
-  }
+  /* the server compares the typed text with its own copy; the client never sends a score */
+  function typedArgs(id, r) { return { p_id: id, p_attempt: r.attempt, p_typed: r.typed, p_keys: r.keys, p_correct_keys: r.correctKeys, p_ms: Math.round(r.ms) }; }
 })(window.TM);

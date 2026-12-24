@@ -46,3 +46,14 @@ const config = { supabaseUrl: url, supabaseAnonKey: key };
 const output = '/* Generated during build. Do not edit or commit real credentials. */\nwindow.TM_CONFIG = ' + JSON.stringify(config) + ';\n';
 fs.writeFileSync(path.join(root, 'config.runtime.js'), output, { mode: 0o600 });
 console.log(url ? 'Supabase public client configuration generated.' : 'No Supabase environment variables set; offline mode will be used.');
+
+/* Publish only the site itself: SQL, tests, documents and .git never reach dist/. */
+const dist = path.join(root, 'dist');
+fs.rmSync(dist, { recursive: true, force: true });
+fs.mkdirSync(dist);
+for (const name of fs.readdirSync(root)) {
+  if (/\.html$/.test(name) || ['css', 'js', 'assets', 'sw.js', 'site.webmanifest', 'robots.txt', 'sitemap.xml', '_headers', 'config.js', 'config.runtime.js'].includes(name)) {
+    fs.cpSync(path.join(root, name), path.join(dist, name), { recursive: true });
+  }
+}
+fs.chmodSync(path.join(dist, 'config.runtime.js'), 0o644);

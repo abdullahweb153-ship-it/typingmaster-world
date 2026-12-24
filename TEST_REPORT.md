@@ -53,3 +53,10 @@ Tests run: admin browser 75 passed, V7 SQL 5 of 5, V4.5 browser, Node suites. Ga
 | Admin security front-end / browser deterrents | 18 / 9 |
 
 Encryption and mistake tests also passed. Run in batches (game test detached). Not run: live Supabase, Firefox, Safari, real devices.
+
+## Security fixes run (local Chromium and PostgreSQL 16)
+SQL: schema 44, admin security 46, V2 73, V3 40, V4 7, V5 4, V7 5, V8 9: all passed.
+Browser: game 89, admin 75, features UI 17, V3 UI 25, social 16, multiplayer 17, V4.5 8, security regression 11: all passed.
+Node: engine 32, V2 features 36, V4.4, mistakes, security front-end 9, admin security front-end 18: passed.
+Not run: live Supabase, Netlify build, Firefox, Safari, real phones. Suites ran in batches.
+Test changes: multiplayer, social and V3 UI tests now load v8; two calls updated to the new attempt-based functions.

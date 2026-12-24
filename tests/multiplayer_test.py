@@ -13,7 +13,7 @@ def ok(name, cond, extra=""):
     else: failed += 1; print("FAIL", name, extra)
 def sql(q): return subprocess.run(PSQL + ["-d", DB, "-c", q], capture_output=True, text=True).stdout.strip()
 subprocess.run(PSQL + ["-c", f"drop database if exists {DB}", "-c", f"create database {DB}"], capture_output=True)
-for f in [HERE + "/sb_stub.sql", ROOT + "/supabase/schema.sql"]:
+for f in [HERE + "/sb_stub.sql", ROOT + "/supabase/schema.sql", ROOT + "/supabase/v2_features.sql", ROOT + "/supabase/v8_security_fixes.sql"]:
     r = subprocess.run(PSQL + ["-d", DB, "-v", "ON_ERROR_STOP=1", "-f", f], capture_output=True, text=True)
     if r.returncode: print("SQL setup failed", r.stderr[-300:]); sys.exit(1)
 USERS = [("bbbbbbbb-0000-0000-0000-000000000001", "Ali"), ("bbbbbbbb-0000-0000-0000-000000000002", "Sara")]
@@ -73,8 +73,8 @@ try:
         a.wait_for_timeout(800); ok("result also submitted to the server (checked score)", int(sql("select count(*) from public.tm_scores where mode = 'multi'")) >= 1)
         a.evaluate("TM.go('leaderboard')"); a.click("[data-seg=tab] [data-v=online]"); a.wait_for_timeout(1200); ok("online leaderboard shows server scores", "Ali" in a.inner_text("#lb"))
         # cheating attempt from the browser console is rejected by the server
-        r = a.evaluate("TM.Online.submitResult({mode:'practice', chars:5000, correctChars:5000, keys:5000, correctKeys:5000, ms:5000}).then(()=> 'ACCEPTED', e => e.message)")
-        ok("console cheat (3000 WPM) rejected by the server", "not humanly possible" in r or "slow down" in r, r)
+        r = a.evaluate("TM.Online.beginRun(), TM.Online.submitResult({mode:'practice', chars:5000, correctChars:5000, keys:5000, correctKeys:5000, ms:5000}).then(()=> 'ACCEPTED', e => e.message)")
+        ok("console cheat (3000 WPM) rejected by the server", "server clock" in r or "slow down" in r, r)
         br.close()
 finally:
     brg.terminate(); srv.shutdown()

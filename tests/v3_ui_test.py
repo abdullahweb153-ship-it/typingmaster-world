@@ -15,7 +15,7 @@ def ok(name, cond, extra=""):
 def sql(q): return subprocess.run(PSQL + ["-d", DB, "-c", q], capture_output=True, text=True).stdout.strip()
 
 subprocess.run(PSQL + ["-c", f"drop database if exists {DB}", "-c", f"create database {DB}"], capture_output=True)
-for f in [HERE + "/sb_stub.sql", ROOT + "/supabase/schema.sql", ROOT + "/supabase/v2_features.sql", ROOT + "/supabase/v3_features.sql"]:
+for f in [HERE + "/sb_stub.sql", ROOT + "/supabase/schema.sql", ROOT + "/supabase/v2_features.sql", ROOT + "/supabase/v3_features.sql", ROOT + "/supabase/v8_security_fixes.sql"]:
     r = subprocess.run(PSQL + ["-d", DB, "-v", "ON_ERROR_STOP=1", "-f", f], capture_output=True, text=True)
     if r.returncode: print("SQL setup failed", f, r.stderr[-400:]); sys.exit(1)
 USERS = [("cccccccc-0000-0000-0000-000000000001", "Ali"), ("cccccccc-0000-0000-0000-000000000002", "Sara"), ("cccccccc-0000-0000-0000-000000000003", "Zed")]
@@ -137,7 +137,7 @@ try:
         sara.evaluate("(code) => TM.Online.classJoin(code)", cls["code"])
         aid = ali.evaluate("""async (cid) => { const d = new Date(Date.now() + 86400e3).toISOString();
             return await TM.Online.assignmentCreate(cid, 'Warm up', 'The quick brown fox jumps over the lazy dog every single morning again.', d); }""", cls["id"])
-        sara.evaluate("""async ([aid]) => { await TM.Online.assignmentSubmit(aid, { chars: 200, correctChars: 196, keys: 200, correctKeys: 196, ms: 90000 }); }""", [aid])
+        sara.evaluate("""async ([aid]) => { const id = await TM.Online.attemptStart('assignment', aid); await new Promise(r => setTimeout(r, 3500)); await TM.Online.assignmentSubmit(aid, { attempt: id, typed: 'The quick brown fox jumps over the lazy dog every single morning again.', keys: 75, correctKeys: 71, ms: 6000 }); }""", [aid])
         ali.evaluate("(cid) => TM.go('classes', { id: cid })", cls["id"]); ali.wait_for_selector("#cl-csv")
         with ali.expect_download() as cdl:
             ali.click("#cl-csv")

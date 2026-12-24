@@ -57,8 +57,10 @@ window.TM = window.TM || {};
   function tournamentCfg(t) {
     return { mode: 'tournament', title: 'Tournament · ' + t.title, icon: 'trophy', text: t.text, difficulty: 'intermediate', photo: 'assets/img/earth-night.jpg',
       backTo: 'tournaments', sub: 'Official run. The server checks this result.',
+      onFirstKey: function () { var c = this; c.attempt = TM.Online.attemptStart('tournament', t.id); c.attempt.catch(function () {}); },
       onResults: function (d) {
-        sendLater(function () { return TM.Online.tournamentSubmit(t.id, d.t); }, 'tn-status', 'Tournament result');
+        var run = this.attempt; this.attempt = null; this.started = false;
+        sendLater(function () { return Promise.resolve(run).then(function (id) { d.t.attempt = id; return TM.Online.tournamentSubmit(t.id, d.t); }); }, 'tn-status', 'Tournament result');
         return '<div class="banner" id="tn-status">' + I('hands') + '<span>Sending your result to the server…</span></div>';
       } };
   }
@@ -112,8 +114,10 @@ window.TM = window.TM || {};
   function assignmentCfg(a) {
     return { mode: 'assignment', title: 'Assignment · ' + a.title, icon: 'pen', text: a.text, difficulty: 'intermediate', photo: 'assets/img/park.jpg',
       backTo: 'classes', sub: 'Class assignment. The server checks this result.',
+      onFirstKey: function () { var c = this; c.attempt = TM.Online.attemptStart('assignment', a.id); c.attempt.catch(function () {}); },
       onResults: function (d) {
-        sendLater(function () { return TM.Online.assignmentSubmit(a.id, d.t); }, 'as-status', 'Assignment result');
+        var run = this.attempt; this.attempt = null; this.started = false;
+        sendLater(function () { return Promise.resolve(run).then(function (id) { d.t.attempt = id; return TM.Online.assignmentSubmit(a.id, d.t); }); }, 'as-status', 'Assignment result');
         return '<div class="banner" id="as-status">' + I('hands') + '<span>Sending your result to the server…</span></div>';
       } };
   }

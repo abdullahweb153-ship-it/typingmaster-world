@@ -59,3 +59,6 @@ Tests run: admin browser 75 passed, V7 SQL 5 of 5, V4.5 browser, Node suites. Ga
 
 ## V4 final
 Current feature status, migration order, rollback and limitations: FINAL_RELEASE_NOTES.md.
+
+## Security fixes
+Run supabase/v8_security_fixes.sql and see SECURITY_AUDIT.md. Netlify now publishes dist/ (built by scripts/build-config.js).

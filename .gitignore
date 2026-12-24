@@ -17,3 +17,4 @@ tests/__pycache__/
 tests/out_*.txt
 tests/summary.txt
 tests/sql_out.txt
+dist/
