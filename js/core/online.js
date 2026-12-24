@@ -34,9 +34,11 @@ window.TM = window.TM || {};
     /* Server re-calculates WPM / accuracy from the raw counts and rejects impossible results. */
     /* The server issues each attempt and measures the time itself. */
     attemptStart: function (kind, ref) { return rpc('tm_attempt_start', { p_kind: kind, p_ref: ref || null }); },
-    beginRun: function () { this.run = this.attemptStart('practice'); this.run.catch(function () {}); },
+    /* Called on every typed character; only the first one in a round asks the server for an attempt. */
+    beginRun: function () { if (this.run || !this.enabled()) return; this.run = this.attemptStart('practice'); this.run.catch(function () {}); },
+    resetRun: function () { this.run = null; },
     submitResult: function (r) { var run = this.run; this.run = null; if (!run) return Promise.reject(new Error('No server attempt.'));
-      return run.then(function (id) { return rpc('tm_submit_result', { p_attempt: id, p_mode: r.mode, p_chars: r.chars, p_correct_chars: r.correctChars, p_keys: r.keys || r.chars, p_correct_keys: r.correctKeys || r.correctChars, p_ms: Math.round(r.ms) }); }); },
+      return run.then(function (id) { return rpc('tm_submit_result', { p_attempt: id, p_mode: r.mode, p_chars: r.chars, p_correct_chars: r.correctChars, p_keys: r.keys || r.chars, p_correct_keys: r.correctKeys || r.correctChars, p_ms: Math.round(r.serverMs || r.ms) }); }); },
     leaderboard: function (mode) { return rpc('tm_leaderboard', { p_mode: mode || 'all' }); },
     isAdmin: function () { return rpc('tm_is_admin'); },
     loadContent: async function () { await this.ready(); await sb.rpc('tm_apply_due_publishes').catch(function () { /* scheduler is best effort; the published content is still read */ }); var r = await sb.from('tm_content').select('data, updated_at').eq('id', 'published').maybeSingle(); if (r.error) throw err(r.error); return r.data; },

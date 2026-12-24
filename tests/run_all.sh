@@ -36,6 +36,7 @@ echo "V4.5 browser:       $(timeout 120 python3 v4p5_browser_test.py 2>&1 | tail
 $P -d tm_v2 -q -v ON_ERROR_STOP=1 -f ../supabase/v7_security_log.sql >/dev/null 2>&1 || echo "V7 MIGRATION FAILED" >> summary.txt
 echo "V7 SQL:             $($P -d tm_v2 -f v7_sql_test.sql 2>&1 | grep -c PASS) of 5 passed" >> summary.txt
 $P -d tm_v2 -q -v ON_ERROR_STOP=1 -f ../supabase/v8_security_fixes.sql >/dev/null 2>&1 || echo "V8 MIGRATION FAILED" >> summary.txt
-echo "V8 security SQL:    $($P -d tm_v2 -f v8_sql_test.sql 2>&1 | grep -c PASS) of 9 passed" >> summary.txt
+echo "V8 security SQL:    $($P -d tm_v2 -f v8_sql_test.sql 2>&1 | grep -c PASS) of 10 passed" >> summary.txt
 echo "Security browser:   $(timeout 120 python3 security_fix_test.py 2>&1 | tail -1)" >> summary.txt
+echo "Practice timer:     $(timeout 120 python3 practice_timer_test.py 2>&1 | tail -1)" >> summary.txt
 cat summary.txt

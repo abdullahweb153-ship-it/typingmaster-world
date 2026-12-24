@@ -73,7 +73,7 @@ try:
         a.wait_for_timeout(800); ok("result also submitted to the server (checked score)", int(sql("select count(*) from public.tm_scores where mode = 'multi'")) >= 1)
         a.evaluate("TM.go('leaderboard')"); a.click("[data-seg=tab] [data-v=online]"); a.wait_for_timeout(1200); ok("online leaderboard shows server scores", "Ali" in a.inner_text("#lb"))
         # cheating attempt from the browser console is rejected by the server
-        r = a.evaluate("TM.Online.beginRun(), TM.Online.submitResult({mode:'practice', chars:5000, correctChars:5000, keys:5000, correctKeys:5000, ms:5000}).then(()=> 'ACCEPTED', e => e.message)")
+        r = a.evaluate("TM.Online.resetRun(), TM.Online.beginRun(), TM.Online.submitResult({mode:'practice', chars:5000, correctChars:5000, keys:5000, correctKeys:5000, ms:5000}).then(()=> 'ACCEPTED', e => e.message)")
         ok("console cheat (3000 WPM) rejected by the server", "server clock" in r or "slow down" in r, r)
         br.close()
 finally:

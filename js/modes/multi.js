@@ -72,7 +72,7 @@ window.TM = window.TM || {};
     }
     function paint() { var n = session.typed.length; spans.forEach(function (s, i) { var t = session.typed[i]; s.className = (t ? (t.ok ? 'ok' : 'no') : '') + (i === n ? ' cur' : ''); });
       var st = session.stats(); $('#mp-wpm', root).textContent = Math.round(st.wpm); $('#mp-acc2', root).textContent = TM.round(st.acc, 1) + '%'; }
-    function onKey(k) { if (!session || finishedLocal) return; if (k.back) return session.backspace(k.word); var r = session.key(k.ch); if (r) { TM.Audio.key(); if (!r.ok) TM.Audio.bad(); } }
+    function onKey(k) { if (!session || finishedLocal) return; if (k.back) return session.backspace(k.word); TM.Online.beginRun(); var r = session.key(k.ch); if (r) { TM.Audio.key(); if (!r.ok) TM.Audio.bad(); } }
     function maybeSend() { if (performance.now() - lastSend > 450) send(false); }
     function send(final) {
       if (!session || (!final && finishedLocal && rewarded)) return; lastSend = performance.now(); var s = session.stats();

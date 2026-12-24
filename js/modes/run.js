@@ -124,10 +124,12 @@ window.TM = window.TM || {};
     }
     function onKey(k) {
       if (done || !session) return;
-      if (cfg.onFirstKey && !cfg.started) { cfg.started = true; cfg.onFirstKey(); }
       $('#r-hint', root) && $('#r-hint', root).remove(); $('#r-box', root).classList.add('focus');
       if (k.back) { if (!st.strict) { session.backspace(k.word); TM.Audio.key(); } return; }
       if (!session.started) { /* timer starts now */ }
+      /* before the key is processed: the last character ends the round and submits */
+      if (cfg.onFirstKey && !cfg.started) { cfg.started = true; cfg.onFirstKey(); }
+      TM.Online.beginRun();
       var exp = session.expected(), r = session.key(k.ch); if (!r) return;
       TM.Audio.key(); if (kb) kb.flash(k.ch, r.ok);
       if (!r.ok) { TM.Audio.bad(); wordErr = true; wrongRow++; if (endless) { streak = 0; mult = 1; } } else wrongRow = 0;
@@ -165,7 +167,7 @@ window.TM = window.TM || {};
     $('#r-restart', root).onclick = function () { TM.go('run', cfg, { back: true }); };
     if ($('#r-finish', root)) $('#r-finish', root).onclick = function () { if (session && session.started) session.finish(); else TM.back(); };
     $('#r-kb', root).onclick = function () { showKb = !showKb; this.innerHTML = TM.icon('keyboard') + ' ' + (showKb ? 'Hide' : 'Show') + ' keyboard'; drawKb(); };
-    TM.keyHandler = onKey; TM.escHandler = pause; TM.currentRun = { pause: function () { if (session) session.pause(); } };
+    cfg.started = false; cfg.attempt = null; TM.keyHandler = onKey; TM.escHandler = pause; TM.currentRun = { pause: function () { if (session) session.pause(); } };
     newSession(); drawKb(); timer = setInterval(tick, 200);
     return { cleanup: function () { clearInterval(timer); TM.currentRun = null; TM.escHandler = null; }, photo: cfg.photo, noReturn: true };
   });

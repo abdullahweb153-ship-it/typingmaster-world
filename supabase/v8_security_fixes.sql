@@ -33,6 +33,8 @@ begin
   if p_kind = 'tournament' and not exists (select 1 from tm_tournaments where id = p_ref and now() between starts_at and ends_at) then raise exception 'Tournament is not open.'; end if;
   if p_kind = 'assignment' and not exists (select 1 from tm_assignments a where a.id = p_ref and public.tm_ensure_member(a.class_id)) then raise exception 'Assignment not found.'; end if;
   if (select count(*) from tm_attempts where user_id = v_uid and started_at > now() - interval '1 minute') >= 30 then raise exception 'Too many attempts – slow down.'; end if;
+  -- one live attempt per kind: attempts cannot be stockpiled and aged (they still count towards the rate limit)
+  update tm_attempts set used_at = clock_timestamp() where user_id = v_uid and kind = p_kind and ref is not distinct from p_ref and used_at is null;
   delete from tm_attempts where user_id = v_uid and started_at < now() - interval '1 day';
   insert into tm_attempts (user_id, kind, ref) values (v_uid, p_kind, p_ref) returning id into v;
   return v;

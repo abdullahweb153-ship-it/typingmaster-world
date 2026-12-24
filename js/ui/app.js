@@ -8,7 +8,7 @@ window.TM = window.TM || {};
 
   /* ---------- navigation ---------- */
   TM.go = function (name, params, opts) {
-    if (/^(run|rain|race|multi)$/.test(name) && TM.Online && TM.Online.enabled && TM.Online.enabled()) TM.Online.beginRun();
+    if (TM.Online && TM.Online.resetRun) TM.Online.resetRun();   /* leaving a screen abandons its round */
     opts = opts || {};
     if (current && current.cleanup) { try { current.cleanup(); } catch (e) { console.error(e); } }
     if (!opts.back && current && current.name !== name && !current.noReturn) stack.push({ name: current.name, params: current.params }); if (stack.length > 20) stack.shift();

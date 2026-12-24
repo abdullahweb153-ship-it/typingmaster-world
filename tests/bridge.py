@@ -9,7 +9,7 @@ def q(sql):
 SIG = {}
 def load():
     rc, out, err = q("select json_agg(json_build_object('n',proname,'a',proargnames,'t',(select array_agg(format_type(x,null)) from unnest(proargtypes) x),'s',proretset)) from pg_proc where pronamespace='public'::regnamespace")
-    for f in json.loads(out): SIG[f["n"]] = f
+    for f in json.loads(out): SIG.setdefault(f["n"], []).append(f)   # a name can be overloaded
 load()
 def lit(v, typ):
     if v is None: return "NULL"
@@ -67,7 +67,7 @@ class H(BaseHTTPRequestHandler):
         fn = self.path.split("/rpc/")[-1]; uid = self.headers.get("x-user", "")
         args = json.loads(self.rfile.read(int(self.headers.get("content-length", 0))) or b"{}")
         if fn not in SIG or not re.fullmatch(r"[a-z_]+", fn): return self.reply(404, {"message": "Could not find the function public." + fn})
-        f = SIG[fn]; names = f["a"] or []; types = f["t"] or []
+        f = next((c for c in SIG[fn] if set(args) <= set(c["a"] or [])), SIG[fn][0]); names = f["a"] or []; types = f["t"] or []
         parts = [n + " := " + lit(args[n], types[i]) for i, n in enumerate(names[:len(types)]) if n in args]
         call = "public." + fn + "(" + ", ".join(parts) + ")"
         claims = json.dumps({"sub": uid, "role": "authenticated"}) if re.fullmatch(r"[0-9a-f-]{36}", uid) else ""

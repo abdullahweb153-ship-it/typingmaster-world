@@ -27,6 +27,11 @@ begin
   begin perform public.tm_tournament_submit(t, a, txt, 30, 30, 10000); ok := false; exception when others then ok := sqlerrm like '%no valid attempt%'; end;
   raise notice '% attempt cannot be reused', case when ok then 'PASS' else 'FAIL' end;
   a := public.tm_attempt_start('practice');
+  update public.tm_attempts set started_at = now() - interval '40 seconds' where id = a;
+  perform public.tm_attempt_start('practice');
+  begin perform public.tm_submit_result(a, 'words', 100, 100, 100, 100, 30000); ok := false; exception when others then ok := sqlerrm like '%no valid attempt%'; end;
+  raise notice '% a newer attempt retires the older one', case when ok then 'PASS' else 'FAIL' end;
+  a := public.tm_attempt_start('practice');
   begin perform public.tm_submit_result(a, 'words', 1000, 1000, 1000, 1000, 2000); ok := false; exception when others then ok := sqlerrm like '%server clock%'; end;
   raise notice '% invented practice result rejected', case when ok then 'PASS' else 'FAIL' end;
   begin for i in 1..31 loop perform public.tm_attempt_start('practice'); end loop; ok := false; exception when others then ok := sqlerrm like '%slow down%'; end;
