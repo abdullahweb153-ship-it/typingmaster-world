@@ -48,8 +48,14 @@ with sync_playwright() as p:
     ok("starting word rain creates no attempt", len(starts(g)) == 1, starts(g))
     g.keyboard.type("as"); g.wait_for_timeout(400)
     ok("first word rain character starts one attempt", len(starts(g)) == 2, starts(g))
+    # idle before typing must not be billed to the server clock
+    g.evaluate("TM.go('rain')"); g.wait_for_timeout(500); g.locator("#w-ov button").last.click(); g.wait_for_timeout(4000); g.keyboard.type("as")
+    g.wait_for_function("CALLS.some(c=>c.name==='tm_submit_result' && c.args.p_mode==='rain')", timeout=100000)
+    sent = [c for c in submits(g) if c["args"]["p_mode"] == "rain"][-1]["args"]; full = g.evaluate("TM.Store.player().history[0].ms"); aid = starts(g)[-1]["id"]
+    ok("word rain submits its own attempt, timed from the first key", sent["p_attempt"] == aid and sent["p_ms"] <= full - 3500, (sent, full))
+    n0 = len(starts(g)) - 2
     g.evaluate("window.FAIL=true"); g.evaluate(RUN); g.wait_for_timeout(600); g.keyboard.type("a"); g.wait_for_timeout(2000); g.keyboard.type("bc def ghi", delay=80); g.wait_for_timeout(1200)
-    ok("network failure: one try, round still finishes", len(starts(g)) == 3 and "Saved on this device only" in g.inner_text("body"), starts(g))
+    ok("network failure: one try, round still finishes", len(starts(g)) == 3 + n0 and "Saved on this device only" in g.inner_text("body"), starts(g))
     ok("no page errors online", not errs, errs[:2])
     g, errs = page(False); before = g.evaluate("TM.Store.player().games")
     g.evaluate(RUN); g.wait_for_timeout(600); g.keyboard.type("abc def ghi", delay=200); g.wait_for_timeout(1200)

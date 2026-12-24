@@ -62,6 +62,8 @@ Not run: live Supabase, Netlify build, Firefox, Safari, real phones. Suites ran 
 Test changes: multiplayer, social and V3 UI tests now load v8; two calls updated to the new attempt-based functions.
 
 ## Practice timer fix run
-Passed: SQL schema 44, admin security 46, V2 73, V3 40, V4 7, V5 4, V7 5, V8 10. Browser: game 89, admin 75, features UI 17, V3 UI 25, social 16, multiplayer 17, V4.5 8, security 11, practice timer 13. Node: engine 32, V2 features 36, V4.4, mistakes, security front-end 9, admin security front-end 18.
+Passed: SQL schema 44, admin security 46, V2 73, V3 40, V4 7, V5 4, V7 5, V8 10. Browser: game 89, admin 75, features UI 17, V3 UI 25, social 16, multiplayer 17, V4.5 8, security 11, practice timer 14. Node: engine 32, V2 features 36, V4.4, mistakes, security front-end 9, admin security front-end 18.
 Failed in final run: none. During work: V3 UI failed because tests/bridge.py picked an arbitrary overload (fixed in the bridge).
-Not run: live Supabase, Netlify, Firefox, Safari, real devices. Suites ran in batches. Word Rain and race were checked for attempt start, not for a full online submission.
+Not run: live Supabase, Netlify, Firefox, Safari, real devices. Suites ran in batches. Word Rain submission is tested against a fake server; a full race submission is not.
+
+Final verification: all suites above rerun; practice timer 14 passed (adds a Word Rain submission check after idle time). Fresh migration with v8 applied twice on local PostgreSQL: passed.
