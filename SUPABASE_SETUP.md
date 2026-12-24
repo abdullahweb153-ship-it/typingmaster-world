@@ -8,3 +8,6 @@ Rollback for v5 is in the last line of that file.
 2. Check the job: `select jobname, schedule from cron.job;` (expect tm-season-settle, `10 0 * * *`).
 3. Check runs: `select status, return_message from cron.job_run_details order by start_time desc limit 5;`
 4. Self-hosted only: set `shared_preload_libraries = 'pg_cron'` and `cron.database_name` to the app database, then restart.
+
+## V4 Part 6
+No new migrations. Encrypted backups need HTTPS, localhost or a local file (Web Crypto). Passphrases cannot be recovered.

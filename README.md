@@ -239,3 +239,6 @@ Important limits:
 Run `supabase/v4_admin.sql` after the V3 migration.
 
 See FEATURES.md, SUPABASE_SETUP.md and TEST_REPORT.md for V4 status.
+
+## V4 Part 6
+No new migrations. Encrypted backups need HTTPS, localhost or a local file (Web Crypto). Passphrases cannot be recovered.

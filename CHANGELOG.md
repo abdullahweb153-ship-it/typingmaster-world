@@ -48,3 +48,6 @@
 ## V4 part 2
 - Mistake Review screen (Practice tools).
 - Weekly seasons settle on the server via pg_cron.
+
+## V4 Part 6
+- Admin backup downloads can be encrypted; fixed two failing tests.

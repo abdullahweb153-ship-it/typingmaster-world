@@ -4,7 +4,7 @@
 window.TM = window.TM || {};
 (function (TM) {
   'use strict';
-  var F = TM.Feat, $ = TM.$, I = TM.icon, esc = TM.esc;
+  var F = TM.Feat = TM.Feat || {}, $ = TM.$, I = TM.icon, esc = TM.esc;
 
   function msg(root, html) { var el = $('#cb-msg', root); if (el) el.innerHTML = html; }
   function fail(root) {
@@ -39,6 +39,7 @@ window.TM = window.TM || {};
       '<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-close>Cancel</button><button class="btn primary" id="bk-ok">OK</button></div>');
     m.querySelector('#bk-ok').onclick = function () { var v = m.querySelector('#bk-pass').value; TM.closeModal(); next(v); };
   }
+  F.askPass = askPass;
   function bad(e) { TM.toast(esc((e && e.message) || 'Backup failed'), 'bad'); }
   F.downloadBackup = function () {
     askPass('Enter 10+ characters to encrypt the file, or leave empty for an unencrypted file. A forgotten passphrase cannot be recovered.', function (pass) {

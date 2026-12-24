@@ -16,6 +16,7 @@ const FAKE_LIB = `window.supabase={createClient:function(){var S=window.__srv;fu
 async function boot(o) { // o: {host, configured, srv, ls, ss}
   const base = 'https://' + o.host + '/';
   const loader = new (class extends ResourceLoader { fetch(url) { const p = url.replace(base, '');
+    if (p === 'config.runtime.js') return Promise.resolve(Buffer.from(''));
     if (p === 'config.js') return Promise.resolve(Buffer.from(o.configured ? "window.TM_CONFIG={supabaseUrl:'https://abc.supabase.co',supabaseAnonKey:'anon'};" : "window.TM_CONFIG={supabaseUrl:'',supabaseAnonKey:''};"));
     if (p === 'js/vendor/supabase.js') return Promise.resolve(Buffer.from(FAKE_LIB));
     const f = path.join(ROOT, p.split('?')[0]); return fs.existsSync(f) ? Promise.resolve(fs.readFileSync(f)) : Promise.reject(new Error('404 ' + p)); } })();

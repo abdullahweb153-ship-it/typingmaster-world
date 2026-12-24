@@ -39,7 +39,18 @@ with sync_playwright() as p:
     pg.fill("#lg-p2", "Strong123"); pg.click("#lg button"); pg.wait_for_selector(".ad-side", timeout=8000)
     acc = pg.evaluate("JSON.parse(localStorage.getItem('tm_admins'))")["list"][0]
     ok("password stored only as PBKDF2 hash + salt", "Strong123" not in json.dumps(acc) and len(acc["hash"]) == 64 and len(acc["salt"]) == 32 and acc["role"] == "owner")
-    ok("22 admin modules", pg.locator("[data-m]").count() == 22)
+    ok("24 admin modules", pg.locator("[data-m]").count() == 24)
+    pg.click("[data-m]:has-text('Backup & Restore')"); pg.wait_for_timeout(300)
+    import json
+    pg.click("#bk-exp"); pg.fill("#bk-pass", "correct horse battery")
+    with pg.expect_download() as dlx: pg.click("#bk-ok")
+    encp = dlx.value.path(); env = json.load(open(encp))
+    ok("admin backup is encrypted", env["kind"] == "encrypted-backup" and "published" not in env)
+    def restore(pw):
+        pg.set_input_files("#bk-imp", encp); pg.fill("#bk-pass", pw); pg.click("#bk-ok"); pg.wait_for_timeout(1500)
+        r = pg.locator("#cf-yes").count() > 0; pg.evaluate("TM.closeModal(); document.querySelector('#bk-imp').value=''"); return r
+    ok("admin restore refuses wrong passphrase", not restore("wrong passphrase"))
+    ok("admin restore accepts right passphrase", restore("correct horse battery"))
     pg.click("[data-m='20']"); pg.wait_for_timeout(300)
     ok("scheduler module (21) renders", pg.is_visible("text=Scheduled publishing"))
     ok("local scheduler publishes a due schedule", pg.evaluate("""(() => { const past = new Date(Date.now() - 60000).toISOString();
@@ -144,7 +155,8 @@ with sync_playwright() as p:
 
     # ---------- 20 backup / restore, discard ----------
     mod(pg, 20)
-    with pg.expect_download() as dl2: pg.click("#bk-exp")
+    pg.click("#bk-exp")
+    with pg.expect_download() as dl2: pg.click("#bk-ok")
     bk = json.load(open(dl2.value.path())); ok("backup without admin hashes by default", bk["kind"] == "admin-backup" and "admins" not in bk and bk["published"]["data"]["words"]["beginner"][-1] in ("galaxy", "nebula"))
     pg.click("#bk-reset"); pg.click("#cf-yes"); pg.wait_for_timeout(150); ok("reset content to defaults (draft)", "galaxy" not in draft(pg)["words"]["beginner"] and "Unpublished" in pg.inner_text("#ad-state"))
     pg.click("#ad-discard"); pg.click("#cf-yes"); pg.wait_for_timeout(200); ok("discard draft", pg.evaluate("localStorage.getItem('tm_content_draft')") is None)

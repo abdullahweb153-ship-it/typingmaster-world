@@ -24,3 +24,15 @@ Browser: game 89, features UI 17, social 16, V3 UI 25, multiplayer 17, V4.5 8: p
 FAILING: admin_test (70 passed, 1 failed: "22 admin modules" count check; it also fails on 17915bb).
 admin_security_frontend_test.js stops with a harness TypeError, here and on 17915bb.
 The full run_all.sh exceeded the 290s tool limit, so suites were run in batches.
+
+## V4 Part 6
+| Item | Status |
+|---|---|
+| Admin test and security harness failures | Complete (stale test setup) |
+| Admin backup encryption | Complete, Not Live Verified (required when admin accounts are included) |
+| Urdu, RTL | Partial |
+| Mobile gaming, scheduler automation, tournaments | Partial / unchanged in this part |
+| Push notifications, certificate history, admin login history | Missing |
+| Features 31-40 | Not audited or changed in this part |
+
+Tests: game 89, admin 74, V3 UI 25, features UI 17, social 16, multiplayer 17, V4.5 8, admin security front-end 18, node suites, V2-V5 SQL: pass. Schema and admin security SQL not rerun (no SQL changes). Dev dependency: jsdom@24.
