@@ -21,5 +21,6 @@ No new database migrations.
 Node: engine 32, V2 features 36, security_frontend, mistakes, v4p4: pass.
 SQL: schema 44, admin security 46, V2 73, V3 40, V4 7/7, V5 4: pass.
 Browser: game 89, features UI 17, social 16, V3 UI 25, multiplayer 17, V4.5 8: pass.
-FAILING: admin_test (69 passed, 2 failed: module count, console file-not-found errors); admin_security_frontend_test.js (harness TypeError). Both also fail on 17915bb.
+FAILING: admin_test (70 passed, 1 failed: "22 admin modules" count check; it also fails on 17915bb).
+admin_security_frontend_test.js stops with a harness TypeError, here and on 17915bb.
 The full run_all.sh exceeded the 290s tool limit, so suites were run in batches.
