@@ -67,3 +67,8 @@ Failed in final run: none. During work: V3 UI failed because tests/bridge.py pic
 Not run: live Supabase, Netlify, Firefox, Safari, real devices. Suites ran in batches. Word Rain submission is tested against a fake server; a full race submission is not.
 
 Final verification: all suites above rerun; practice timer 14 passed (adds a Word Rain submission check after idle time). Fresh migration with v8 applied twice on local PostgreSQL: passed.
+
+## Publishing allowlist fix
+scripts/build-config.js now publishes an explicit list of root files and only expected file types from css/, js/ and assets/. It fails if a required file is missing.
+Passed: publish allowlist 19, security browser 11, engine 32, V2 features 36, mistakes, V4.4 2, security front-end 9, admin security front-end 18; 10 pages of dist/ loaded under the CSP with no errors.
+Not run: SQL, game and other browser suites (no changes to the code they cover), live Netlify build, live Supabase.

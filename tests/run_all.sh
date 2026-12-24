@@ -5,6 +5,7 @@ cd "$(dirname "$0")"; rm -f summary.txt
 node ../scripts/build-config.js >/dev/null 2>&1   # offline runtime config (gitignored), as Netlify generates it at deploy
 P="psql -h ${PGHOST:-/tmp/pg} -p ${PGPORT:-5433} -U ${PGUSER:-postgres}"
 echo "Engine (node):      $(node engine_test.js | tail -1)" >> summary.txt
+echo "Publish allowlist:  $(node publish_allowlist_test.js | tail -1)" >> summary.txt
 echo "V2 features (node): $(node features_test.js | tail -1)" >> summary.txt
 $P -q -c "drop database if exists tm_sql with (force)" -c "create database tm_sql" 2>/dev/null
 $P -d tm_sql -q -f sb_stub.sql >/dev/null 2>&1; $P -d tm_sql -q -v ON_ERROR_STOP=1 -f ../supabase/schema.sql >/dev/null 2>&1 && $P -d tm_sql -q -v ON_ERROR_STOP=1 -f ../supabase/schema.sql >/dev/null 2>&1 || echo "SCHEMA INSTALL FAILED" >> summary.txt
