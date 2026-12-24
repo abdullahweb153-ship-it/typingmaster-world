@@ -365,4 +365,13 @@ window.TM = window.TM || {};
       el.querySelector('button').onclick = load; load();
     } });
   });
+  A.register({ title: 'Security history', icon: 'shield-halved', render: function (el) {
+    var online = A.mode() === 'online' && A.online;
+    el.innerHTML = '<div class="panel"><h2>' + I('shield-halved') + ' Security history</h2><p class="small muted">' + (online ? 'Admin sign-ins, sign-outs and refused accounts from the server. Wrong passwords appear in the Supabase Auth logs.' : 'Sign-in events stored in this browser only.') + '</p><div style="overflow-x:auto">Loading…</div></div>';
+    var box = el.querySelector('div div');
+    Promise.resolve(online ? TM.Online.securityHistory() : TM.ls.get('tm_security_log', [])).then(function (rows) {
+      box.innerHTML = '<table class="table"><tr><th>When</th><th>Account</th><th>Event</th></tr>' + rows.map(function (r) {
+        return '<tr><td>' + esc(new Date(r.at).toLocaleString()) + '</td><td>' + esc(r.email) + '</td><td>' + esc(r.event) + '</td></tr>'; }).join('') + '</table>';
+    }).catch(function (e) { box.textContent = e.message; });
+  } });
 })(window.TM);

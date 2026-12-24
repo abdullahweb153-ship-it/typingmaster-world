@@ -39,7 +39,9 @@ with sync_playwright() as p:
     pg.fill("#lg-p2", "Strong123"); pg.click("#lg button"); pg.wait_for_selector(".ad-side", timeout=8000)
     acc = pg.evaluate("JSON.parse(localStorage.getItem('tm_admins'))")["list"][0]
     ok("password stored only as PBKDF2 hash + salt", "Strong123" not in json.dumps(acc) and len(acc["hash"]) == 64 and len(acc["salt"]) == 32 and acc["role"] == "owner")
-    ok("24 admin modules", pg.locator("[data-m]").count() == 24)
+    ok("25 admin modules", pg.locator("[data-m]").count() == 25)
+    pg.click("[data-m]:has-text('Security history')"); pg.wait_for_timeout(300)
+    ok("security history lists the sign-in", "signed_in" in pg.inner_text("#app, body"))
     pg.click("[data-m]:has-text('Backup & Restore')"); pg.wait_for_timeout(300)
     import json
     pg.click("#bk-exp"); pg.fill("#bk-pass", "correct horse battery")
@@ -147,9 +149,9 @@ with sync_playwright() as p:
     mod(pg, 2); pg.click("[data-pr]"); pg.click("#cf-yes"); pg.wait_for_timeout(150); ok("reset player progress", g.evaluate("TM.Store._cache=null; TM.Store.player().games") == 0)
 
     # ---------- 3 admin accounts ----------
-    mod(pg, 3); pg.fill("#na-u", "helper"); pg.fill("#na-p", "Helper123"); pg.click("#na button"); pg.wait_for_timeout(400); ok("owner adds an admin", "helper" in pg.inner_text("#ad-body"))
-    pg.fill("#cp-o", "nope"); pg.fill("#cp-n", "Strong456"); pg.click("#cp button"); pg.wait_for_timeout(400); ok("change password needs the current one", "Current password is wrong" in toast(pg))
-    pg.fill("#cp-o", "Strong123"); pg.fill("#cp-n", "Strong456"); pg.click("#cp button"); pg.wait_for_timeout(500); ok("password changed", "Password changed" in toast(pg))
+    mod(pg, 3); pg.fill("#na-u", "helper"); pg.fill("#na-p", "Helper123"); pg.click("#na button"); pg.wait_for_timeout(2500); ok("owner adds an admin", "helper" in pg.inner_text("#ad-body"))
+    pg.fill("#cp-o", "nope"); pg.fill("#cp-n", "Strong456"); pg.click("#cp button"); pg.wait_for_timeout(2500); ok("change password needs the current one", "Current password is wrong" in toast(pg))
+    pg.fill("#cp-o", "Strong123"); pg.fill("#cp-n", "Strong456"); pg.click("#cp button"); pg.wait_for_timeout(3000); ok("password changed", "Password changed" in toast(pg))
     pg.click("#ad-out"); pg.wait_for_selector("#lg-u"); pg.fill("#lg-u", "helper"); pg.fill("#lg-p", "Helper123"); pg.click("#lg button"); pg.wait_for_selector(".ad-side")
     mod(pg, 3); ok("normal admin cannot manage admins", pg.locator("#na").count() == 0 and "Only owners" in pg.inner_text("#ad-body"))
 

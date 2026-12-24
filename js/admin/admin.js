@@ -58,23 +58,29 @@ window.TM = window.TM || {};
     var a = A.accounts(), acc = a.list.filter(function (x) { return x.name === name; })[0]; if (!acc) throw new Error('Account not found.');
     var h = await TM.hashPassword(pass); acc.salt = h.salt; acc.hash = h.hash; A.saveAccounts(a);
   };
+  /* Security history: server table when online, this browser otherwise. Never blocks sign-in or sign-out. */
+  A.security = function (event) {
+    if (A.mode() === 'online') return Promise.resolve().then(function () { return TM.Online.securityRecord(event); }).catch(function () {});
+    var l = ls.get('tm_security_log', []); l.unshift({ at: Date.now(), email: A.user ? A.user.name : '', event: event }); ls.set('tm_security_log', l.slice(0, 200));
+    return Promise.resolve();
+  };
   A.login = async function (name, pass) {
     if (A.mode() !== 'local') throw new Error('Local admin sign-in is disabled on this site. Use the online admin sign-in.');
     A.checkLoginLock();
     var acc = A.accounts().list.filter(function (x) { return x.name.toLowerCase() === String(name).trim().toLowerCase(); })[0];
     var ok = false; if (acc) { var h = await TM.hashPassword(String(pass), acc.salt); ok = h.hash === acc.hash; } else await TM.hashPassword('dummy-timing', '00112233445566778899aabbccddeeff');
-    if (!ok) throw A.recordLoginFailure();
+    if (!ok) { A.security('failed'); throw A.recordLoginFailure(); }
     A.resetLoginFailures(); A.startSession({ name: acc.name, role: acc.role, mode: 'local' }); return acc;
   };
-  A.startSession = function (u) { A.user = u; var tok = TM.randomToken(); sessionStorage.setItem('tm_admin_session', JSON.stringify({ u: u, tok: tok, last: Date.now() })); A.log('Signed in'); };
+  A.startSession = function (u) { A.user = u; var tok = TM.randomToken(); sessionStorage.setItem('tm_admin_session', JSON.stringify({ u: u, tok: tok, last: Date.now() })); A.log('Signed in'); A.security('signed_in'); };
   A.restore = function () {
     try { var s = JSON.parse(sessionStorage.getItem('tm_admin_session') || 'null'); if (!s || !s.u || Date.now() - s.last > IDLE_MS) { sessionStorage.removeItem('tm_admin_session'); return null; }
       if (s.u.mode !== A.mode()) { sessionStorage.removeItem('tm_admin_session'); return null; }
       if (s.u.mode === 'local' && !A.accounts().list.some(function (x) { return x.name === s.u.name; })) return null; A.user = s.u; return s.u; } catch (e) { return null; }
   };
   A.touch = function () { try { var s = JSON.parse(sessionStorage.getItem('tm_admin_session') || 'null'); if (s) { s.last = Date.now(); sessionStorage.setItem('tm_admin_session', JSON.stringify(s)); } } catch (e) { /* ignore */ } };
-  A.logout = function () { A.log('Signed out'); sessionStorage.removeItem('tm_admin_session'); A.user = null; A.online = false;
-    Promise.resolve(TM.Online.configured() ? TM.Online.signOut() : null).catch(function () {}).then(function () { location.reload(); }); };
+  A.logout = function () { var recorded = A.security('signed_out'); A.log('Signed out'); sessionStorage.removeItem('tm_admin_session'); A.user = null; A.online = false;
+    recorded.then(function () { return TM.Online.configured() ? TM.Online.signOut() : null; }).catch(function () {}).then(function () { location.reload(); }); };
   /* Ask the SERVER whether this account is (still) an admin. Fails closed: any error means "not admin". */
   A.lockOut = function (msg) { sessionStorage.removeItem('tm_admin_session'); A.user = null; A.online = false; try { alert(msg); } catch (e) { /* ignore */ } loginView(); };
   A.verify = async function () {
@@ -204,7 +210,7 @@ window.TM = window.TM || {};
             throw authError;
           }
           A.resetLoginFailures();
-          if (!(await TM.Online.isAdmin())) { await TM.Online.signOut(); throw new Error('This account is not an admin.'); }
+          if (!(await TM.Online.isAdmin())) { await A.security('signed_in'); await TM.Online.signOut(); throw new Error('This account is not an admin.'); }
           A.online = true; A.startSession({ name: TM.Online.user().email, role: 'admin', mode: 'online' });
         } else if (first) {
           if ($('#lg-p').value !== $('#lg-p2').value) throw new Error('The passwords do not match.');

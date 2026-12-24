@@ -50,3 +50,8 @@ No new database migrations.
 | Features 31-40 | Not audited or changed in this part |
 
 Tests: game 89, admin 74, V3 UI 25, features UI 17, social 16, multiplayer 17, V4.5 8, admin security front-end 18, node suites, V2-V5 SQL: pass. Schema and admin security SQL not rerun (no SQL changes). Dev dependency: jsdom@24.
+
+## V4 Part 7
+Admin login and security history (planned item 6): Complete, Not Live Verified. Run supabase/v7_security_log.sql after v4_admin.sql (rollback: v7_rollback.sql). Online mode records sign-in, sign-out and refused non-admin accounts; wrong passwords are in Supabase Auth logs. Local mode records in this browser only.
+No other features changed in this part.
+Tests run: admin browser (see reply), V7 SQL 5 of 5, V4.5 browser, Node suites. Game, V3 UI, features UI, social, multiplayer and older SQL suites were not rerun.

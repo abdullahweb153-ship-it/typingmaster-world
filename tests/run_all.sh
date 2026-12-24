@@ -33,4 +33,6 @@ $P -d tm_v2 -q -c "delete from public.tm_season_awards; delete from public.tm_sc
 $P -d tm_v2 -q -f v5_sql_test.sql 2>&1 | grep -E "PASS|FAIL|ERROR" | sed 's/.*NOTICE:  //' > out_v5_sql.txt
 echo "V5 SQL:             $(grep -c '^PASS' out_v5_sql.txt) passed, $(grep -c -E '^FAIL|ERROR' out_v5_sql.txt) failed" >> summary.txt
 echo "V4.5 browser:       $(timeout 120 python3 v4p5_browser_test.py 2>&1 | tail -1)" >> summary.txt
+$P -d tm_v2 -q -v ON_ERROR_STOP=1 -f ../supabase/v7_security_log.sql >/dev/null 2>&1 || echo "V7 MIGRATION FAILED" >> summary.txt
+echo "V7 SQL:             $($P -d tm_v2 -f v7_sql_test.sql 2>&1 | grep -c PASS) of 5 passed" >> summary.txt
 cat summary.txt
