@@ -9,7 +9,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 res = []
 def check(name, ok): res.append(ok); print(('PASS ' if ok else 'FAIL ') + name)
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox', '--disable-gpu', '--no-zygote'])
+    b = p.chromium.launch(executable_path=os.environ.get('CHROME'), args=['--no-sandbox', '--disable-gpu', '--no-zygote'])
     pg = b.new_page(viewport={'width': 375, 'height': 740}, service_workers='block', bypass_csp=True); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_port); pg.wait_for_timeout(5000); print(errs, pg.evaluate('[typeof window.TM, window.TM && Object.keys(TM.Feat||{}).join()]'))

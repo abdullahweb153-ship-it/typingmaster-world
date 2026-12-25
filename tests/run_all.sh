@@ -1,9 +1,26 @@
 #!/bin/bash
 # Runs every automated test. Needs: Node 18+, Python 3 + Playwright, Google Chrome (/usr/bin/google-chrome),
-# and PostgreSQL 16 listening on socket /tmp/pg port 5433 for the SQL + multiplayer tests (set PGHOST/PGPORT to change).
-cd "$(dirname "$0")"; rm -f summary.txt
+# and a DEDICATED, DISPOSABLE local PostgreSQL 16 cluster on socket /tmp/pg port 5433 for the SQL + multiplayer tests.
+# WARNING: the tests DROP and re-create databases (tm_sql, tm_v2, tm_test, tm_social, tm_v3ui, tm_mp).
+# Never point this at a database you care about. Run with:  TM_DISPOSABLE_DB=yes bash tests/run_all.sh
+cd "$(dirname "$0")" || exit 1
+# ---- safety guard: nothing is written or dropped unless every check passes ----
+refuse() { echo "REFUSING TO RUN: $1" >&2; exit 1; }
+[ "${TM_DISPOSABLE_DB:-}" = "yes" ] || refuse "set TM_DISPOSABLE_DB=yes to confirm that the cluster on /tmp/pg:5433 is disposable."
+# the Python tests connect to /tmp/pg:5433 directly, so no other server is accepted
+[ "${PGHOST:-/tmp/pg}" = "/tmp/pg" ] && [ "${PGPORT:-5433}" = "5433" ] || refuse "only the local socket /tmp/pg port 5433 is allowed."
+for v in PGHOSTADDR PGSERVICE PGSERVICEFILE PGDATABASE; do [ -z "${!v:-}" ] || refuse "unset $v first (it can redirect the connection)."; done
+case "${PGUSER:-postgres}" in *[!A-Za-z0-9_]*) refuse "PGUSER must be a plain role name.";; esac
+FOUND=$(psql -X -At -h /tmp/pg -p 5433 -U "${PGUSER:-postgres}" -d postgres -v ON_ERROR_STOP=1 -c "
+  select 'supabase role ' || rolname from pg_roles where rolname = 'supabase_admin'
+  union all select 'database ' || datname from pg_database
+  where not datistemplate and datname not in ('postgres','tm_sql','tm_v2','tm_test','tm_social','tm_v3ui','tm_mp','mmtest')") ||
+  refuse "cannot check the server on /tmp/pg:5433."
+[ -z "$FOUND" ] || refuse "this is not a dedicated test cluster. Found: $(echo "$FOUND" | tr '\n' ';')"
+# ---- end of safety guard ----
+rm -f summary.txt
 node ../scripts/build-config.js >/dev/null 2>&1   # offline runtime config (gitignored), as Netlify generates it at deploy
-P="psql -h ${PGHOST:-/tmp/pg} -p ${PGPORT:-5433} -U ${PGUSER:-postgres}"
+P="psql -X -h /tmp/pg -p 5433 -U ${PGUSER:-postgres}"
 echo "Engine (node):      $(node engine_test.js | tail -1)" >> summary.txt
 echo "Publish allowlist:  $(node publish_allowlist_test.js | tail -1)" >> summary.txt
 echo "V2 features (node): $(node features_test.js | tail -1)" >> summary.txt
@@ -36,8 +53,12 @@ echo "V5 SQL:             $(grep -c '^PASS' out_v5_sql.txt) passed, $(grep -c -E
 echo "V4.5 browser:       $(timeout 120 python3 v4p5_browser_test.py 2>&1 | tail -1)" >> summary.txt
 $P -d tm_v2 -q -v ON_ERROR_STOP=1 -f ../supabase/v7_security_log.sql >/dev/null 2>&1 || echo "V7 MIGRATION FAILED" >> summary.txt
 echo "V7 SQL:             $($P -d tm_v2 -f v7_sql_test.sql 2>&1 | grep -c PASS) of 5 passed" >> summary.txt
+# V8 has its own database: v8_sql_test.sql refuses to run anywhere except tm_test.
+$P -q -c "drop database if exists tm_test with (force)" -c "create database tm_test" 2>/dev/null
+$P -d tm_test -q -f sb_stub.sql >/dev/null 2>&1
+for m in schema admin_security_hardening v2_features v3_features v4_admin v5_seasons v7_security_log v8_security_fixes; do $P -d tm_test -q -v ON_ERROR_STOP=1 -f ../supabase/$m.sql >/dev/null 2>&1 || echo "V8 SETUP FAILED: $m" >> summary.txt; done
+echo "V8 security SQL:    $($P -X -d tm_test -v ON_ERROR_STOP=1 -f v8_sql_test.sql 2>&1 | grep -oE 'ALL V8 SQL TESTS PASSED.*|V8 SQL tests FAILED: [0-9]+ of [0-9]+' || echo FAILED to run)" >> summary.txt
 $P -d tm_v2 -q -v ON_ERROR_STOP=1 -f ../supabase/v8_security_fixes.sql >/dev/null 2>&1 || echo "V8 MIGRATION FAILED" >> summary.txt
-echo "V8 security SQL:    $($P -d tm_v2 -f v8_sql_test.sql 2>&1 | grep -c PASS) of 10 passed" >> summary.txt
 echo "Security browser:   $(timeout 120 python3 security_fix_test.py 2>&1 | tail -1)" >> summary.txt
 echo "Practice timer:     $(timeout 120 python3 practice_timer_test.py 2>&1 | tail -1)" >> summary.txt
 cat summary.txt

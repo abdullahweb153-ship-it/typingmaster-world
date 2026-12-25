@@ -520,7 +520,7 @@ window.TM = window.TM || {};
     'ٹائپنگ کی مشق کے لیے پرسکون جگہ منتخب کریں۔'
   ];
   function startUrdu() {
-    TM.Run.start(runCfg('Urdu Typing', 'Type with your Urdu keyboard layout (right-to-left). Accuracy is checked character by character.', TM.shuffle(URDU).slice(0, 3).join(' '), 'beginner', 'globe', { mode: 'urdu', backTo: 'modes' }));
+    TM.Run.start(runCfg('Urdu Typing', 'Type with an English keyboard (keys produce the Urdu letters shown) or your Urdu keyboard. Hold Shift for the small top letter.', TM.shuffle(URDU).slice(0, 3).join(' '), 'beginner', 'globe', { mode: 'urdu', backTo: 'modes' }));
   }
 
   /* ================= SETTINGS: accessibility & language ================= */

@@ -37,3 +37,27 @@ html[dir="rtl"] .hm { direction: ltr; }
 /* Online screens */
 .code-big { font-size: 26px; letter-spacing: .25em; font-weight: 800; font-family: monospace; }
 #sp-view .lane b { font-size: 15px; }
+
+/* Urdu typing: passage and on-screen keyboard */
+.kb, .hands { direction: ltr; }  /* physical key order, also when the menu is in Urdu */
+/* letter-spacing and break-all would split joined Urdu letters */
+#r-text[lang="ur"] { font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif; direction: rtl; text-align: right; letter-spacing: 0; word-spacing: normal; word-break: normal; line-height: 2.2; max-height: calc(var(--fs, 30px) * 2.2 * 3); }
+#r-text[lang="ur"] span.cur::before { left: auto; right: -1px; }
+.kb-urdu .key { height: 62px; display: flex; flex-direction: column; justify-content: center; align-items: center; line-height: 1.1; padding: 0 0 6px; }
+.kb-urdu .key .ur, .kb-urdu .key .ur-s { font-family: 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif; font-weight: 400; }
+.kb-urdu .key .ur { font-size: 19px; line-height: 1.4; }
+.kb-urdu .key .ur-s { position: absolute; top: 2px; right: 5px; font-size: 12px; opacity: .75; }
+.kb-urdu .key small { display: block; }
+@media (max-width: 760px) {
+  .kb-urdu .key { height: 54px; }
+  .kb-urdu .key .ur { font-size: 16px; }
+  .kb-urdu .key .ur-s { font-size: 10px; right: 2px; }
+  .kb-urdu .key small { display: none; }
+}
+@media (max-width: 480px) {
+  .kb.kb-urdu { padding: 4px; gap: 3px; }
+  .kb-urdu .kb-row { gap: 2px; }
+  .kb-urdu .key { border-radius: 6px; }
+  .kb-urdu .key.mod { font-size: 9px; overflow: hidden; }
+}
+@media (max-width: 480px) { .kb-urdu .key:not(.mod) { height: 60px; padding-top: 11px; } .kb-urdu .key .ur-s { top: 1px; right: 1px; } }

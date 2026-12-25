@@ -51,7 +51,7 @@ window.TM = window.TM || {};
     var after = R.levelInfo(p.xp).level; if (after > before) out.levelUp = after;
     out.newAchievements = R.checkAchievements(p);
     TM.Store.save();
-    if (TM.Online && TM.Online.enabled()) TM.Online.submitResult(res).catch(function () { if (TM.toast) TM.toast('Saved on this device only. The server did not record this result.', 'bad', 4500); });
+    if (TM.Online && TM.Online.enabled() && res.mode !== 'tournament' && res.mode !== 'assignment') TM.Online.submitResult(res).catch(function () { if (TM.toast) TM.toast('Saved on this device only. The server did not record this result.', 'bad', 4500); });
     return out;
   };
 

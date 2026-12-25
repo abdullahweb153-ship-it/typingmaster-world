@@ -30,6 +30,7 @@ window.TM = window.TM || {};
     var st = TM.settings(), parts = cfg.parts || [cfg.text || ''], partIdx = 0, agg = { keys: 0, correctKeys: 0, chars: 0, correctChars: 0, ms: 0, errors: 0, fingers: {}, keyErr: {}, keyTot: {}, backspaces: 0, timeline: [] };
     var stream = !!cfg.stream, timeLimit = cfg.timeLimit || 0, endless = cfg.mode === 'endless', fingerMode = !!cfg.fingerMode;
     var showKb = fingerMode || cfg.showKeyboard || st.showKeyboard, kb = null, session = null, timer = 0, done = false, spans = [], lastCur = 0;
+    var urdu = cfg.mode === 'urdu';
     var score = 0, streak = 0, mult = 1, maxMult = 1, wordErr = false, wordStart = 0, wrongRow = 0;
     root.innerHTML =
       '<div class="head"><button class="btn sm back" id="r-back">' + TM.icon('arrow-left') + ' Back</button><h2>' + TM.icon(cfg.icon || 'keyboard') + ' ' + TM.esc(cfg.title) + '</h2>' +
@@ -37,7 +38,7 @@ window.TM = window.TM || {};
       (cfg.vocab ? '<div class="vocab" id="r-vocab"></div>' : '') +
       '<div class="hud">' + stat('wpm', 'WPM', '0') + stat('acc', 'Accuracy', '100%', 'acc') + stat('time', timeLimit ? 'Time left' : 'Time', timeLimit ? TM.fmtTime(timeLimit * 1000) : '0:00') +
       stat('ok', 'Correct chars', '0', 'good') + stat('bad', 'Mistakes', '0', 'bad') + (endless ? stat('score', 'Score  <span class="mult" id="r-mult">x1</span>', '0') : stat('prog', stream ? 'Words' : 'Progress', stream ? '0' : '0%')) + '</div>' +
-      '<div class="typebox" id="r-box"><div class="text' + (st.caret === 'block' ? ' caret-block' : '') + '" id="r-text" style="--fs:' + st.fontSize + 'px"></div>' +
+      '<div class="typebox" id="r-box"><div class="text' + (st.caret === 'block' ? ' caret-block' : '') + '" id="r-text"' + (urdu ? ' dir="rtl" lang="ur"' : '') + ' style="--fs:' + st.fontSize + 'px"></div>' +
       '<div class="hint" id="r-hint">' + TM.icon('keyboard') + '&nbsp; Start typing to begin – the timer starts on your first key</div></div>' +
       (stream ? '' : '<div class="progress"><i id="r-bar"></i></div>') +
       (fingerMode ? '<div class="warn okk" id="r-warn">' + TM.icon('hand') + ' Place your fingers on the home row: A S D F — J K L ;</div>' : '') +
@@ -122,14 +123,19 @@ window.TM = window.TM || {};
       var out = TM.Rewards.finish(res);
       TM.go('results', { cfg: cfg, t: t, out: out, keyErr: agg.keyErr, fingers: agg.fingers, score: score, mult: maxMult, extra: extra }, { back: true });
     }
-    function onKey(k) {
+    function onKey(k, e) {
       if (done || !session) return;
+      if (urdu && k.ch) {
+        var c = k.ch;   // Caps Lock must not switch to the Shift layer
+        if (e && e.getModifierState && e.getModifierState('CapsLock') && /^[a-z]$/i.test(c)) c = c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase();
+        k = { ch: TM.toUrdu(c) };
+      }
       $('#r-hint', root) && $('#r-hint', root).remove(); $('#r-box', root).classList.add('focus');
       if (k.back) { if (!st.strict) { session.backspace(k.word); TM.Audio.key(); } return; }
       if (!session.started) { /* timer starts now */ }
       /* before the key is processed: the last character ends the round and submits */
       if (cfg.onFirstKey && !cfg.started) { cfg.started = true; cfg.onFirstKey(); }
-      TM.Online.beginRun();
+      if (!cfg.onFirstKey) TM.Online.beginRun();
       var exp = session.expected(), r = session.key(k.ch); if (!r) return;
       TM.Audio.key(); if (kb) kb.flash(k.ch, r.ok);
       if (!r.ok) { TM.Audio.bad(); wordErr = true; wrongRow++; if (endless) { streak = 0; mult = 1; } } else wrongRow = 0;
@@ -161,7 +167,7 @@ window.TM = window.TM || {};
     }
     function drawKb() {
       var w = $('#r-kbw', root); w.innerHTML = ''; kb = null;
-      if (showKb) { kb = new TM.Keyboard(w, { legend: fingerMode, onKey: onKey }); if (session) kb.highlight(session.expected()); }
+      if (showKb) { kb = new TM.Keyboard(w, { legend: fingerMode, onKey: onKey, urdu: urdu }); if (session) kb.highlight(session.expected()); }
     }
     $('#r-back', root).onclick = function () { TM.back(); };
     $('#r-restart', root).onclick = function () { TM.go('run', cfg, { back: true }); };

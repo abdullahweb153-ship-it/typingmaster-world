@@ -15,7 +15,7 @@ def ok(name, cond, extra=""):
 def sql(q): return subprocess.run(PSQL + ["-d", DB, "-c", q], capture_output=True, text=True).stdout.strip()
 
 subprocess.run(PSQL + ["-c", f"drop database if exists {DB}", "-c", f"create database {DB}"], capture_output=True)
-for f in [HERE + "/sb_stub.sql", ROOT + "/supabase/schema.sql", ROOT + "/supabase/v2_features.sql", ROOT + "/supabase/v3_features.sql", ROOT + "/supabase/v8_security_fixes.sql"]:
+for f in [HERE + "/sb_stub.sql", ROOT + "/supabase/schema.sql", ROOT + "/supabase/v2_features.sql", ROOT + "/supabase/v3_features.sql", ROOT + "/supabase/v5_seasons.sql", ROOT + "/supabase/v8_security_fixes.sql"]:
     r = subprocess.run(PSQL + ["-d", DB, "-v", "ON_ERROR_STOP=1", "-f", f], capture_output=True, text=True)
     if r.returncode: print("SQL setup failed", f, r.stderr[-400:]); sys.exit(1)
 USERS = [("cccccccc-0000-0000-0000-000000000001", "Ali"), ("cccccccc-0000-0000-0000-000000000002", "Sara"), ("cccccccc-0000-0000-0000-000000000003", "Zed")]
