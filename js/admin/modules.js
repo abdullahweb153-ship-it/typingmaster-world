@@ -346,11 +346,21 @@ window.TM = window.TM || {};
       function fail(e) { TM.toast(esc(e.message), 'bad', 4500); }
       function cells(r) {
         if (m.load === 'adminLogs') return [new Date(r.at).toLocaleString(), r.action, r.target, r.detail, String(r.actor || 'server').slice(0, 8)].map(esc);
-        return [esc(r.code), esc(r.name), esc(String(r.wpm)), r.revoked ? 'Revoked' : 'Valid', '<button class="btn" data-code="' + esc(r.code) + '" data-to="' + !r.revoked + '">' + (r.revoked ? 'Restore' : 'Revoke') + '</button>'];
+        return [esc(r.code), esc(r.name), esc(String(r.wpm)), r.revoked ? 'Revoked' : 'Valid', '<button class="btn" data-code="' + esc(r.code) + '" data-to="' + !r.revoked + '">' + (r.revoked ? 'Restore' : 'Revoke') + '</button>' + (r.revoked ? '' :
+          /* kept after the Revoke button: its handler looks for the reason box just before itself */
+          ' <button class="btn" data-dl="' + esc(r.code) + '" data-format="png">PNG</button> <button class="btn" data-dl="' + esc(r.code) + '" data-format="pdf">PDF</button>')];
       }
       function load() {
         TM.Online[m.load](q.value).then(function (rows) {
           box.innerHTML = rows.length ? '<table class="t"><tr><th>' + m.head.join('</th><th>') + '</th></tr>' + rows.map(function (r) { return '<tr><td>' + cells(r).join('</td><td>') + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">Nothing found.</p>';
+          box.querySelectorAll('[data-dl]').forEach(function (b) {
+            b.onclick = function () {
+              var r = rows.filter(function (x) { return x.code === b.dataset.dl; })[0];
+              b.disabled = true;
+              TM.Certificate.download({ id: r.code, name: r.name, date: r.issued_on, wpm: r.wpm, acc: r.acc, games: r.games, server: true }, b.dataset.format)
+                .catch(fail).then(function () { b.disabled = false; });
+            };
+          });
           box.querySelectorAll('[data-code]').forEach(function (b) {
             b.onclick = function () {
               /* two-step: first click asks for a reason, second click applies it */
