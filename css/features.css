@@ -1,0 +1,63 @@
+/* V2 feature styles: analytics, heatmap, tools tiles, replay lanes, accessibility modes. */
+.feat-extra .panel h2 { display: flex; gap: 8px; align-items: center; }
+.feat-extra table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+.feat-extra table.t th, .feat-extra table.t td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+.feat-extra .stat small { display: block; color: var(--muted); font-size: 12px; }
+.feat-extra .goal { margin: 10px 0; }
+
+.hm { display: flex; flex-direction: column; gap: 4px; overflow-x: auto; padding: 4px 0; }
+.hm-row { display: flex; gap: 4px; }
+.hm-k { min-width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; font-size: 12px; font-weight: 700; color: #fff; text-transform: uppercase; user-select: none; }
+.hm-space { min-width: 150px; }
+
+.tool-tile { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 85%, transparent); color: var(--text); cursor: pointer; font: inherit; }
+.tool-tile:hover, .tool-tile:focus-visible { border-color: var(--accent); outline: none; }
+.tool-tile small { color: var(--muted); font-size: 12px; }
+
+.lane { margin: 6px 0; }
+.lane .bar { background: color-mix(in srgb, var(--text) 10%, transparent); border-radius: 8px; overflow: hidden; }
+.lane .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .15s linear; }
+
+.banner { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 12px; margin: 10px 0; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+/* Accessibility: high contrast */
+html.a11y-hc { --line: rgba(255,255,255,.55); --muted: #d8defa; --good: #6ee7b7; --bad: #fda4af; }
+html.a11y-hc .panel, html.a11y-hc .tile, html.a11y-hc .tool-tile { border-width: 2px; border-color: var(--text); }
+html.a11y-hc .btn { border: 2px solid var(--text); }
+/* Accessibility: wider letter spacing */
+html.a11y-wide body { letter-spacing: .04em; word-spacing: .12em; line-height: 1.7; }
+/* Accessibility: plain background (turns off photos and 3D animation) */
+html.a11y-nobg #bg-photo, html.a11y-nobg #bg3d, html.a11y-nobg #bg-shade { display: none !important; }
+html.a11y-nobg body { background: var(--bg) !important; }
+
+/* Urdu / right-to-left */
+html[dir="rtl"] .feat-extra .panel h2, html[dir="rtl"] .tool-tile { text-align: right; }
+html[dir="rtl"] .hm { direction: ltr; }
+
+/* Online screens */
+.code-big { font-size: 26px; letter-spacing: .25em; font-weight: 800; font-family: monospace; }
+#sp-view .lane b { font-size: 15px; }
+
+/* Urdu typing: passage and on-screen keyboard */
+.kb, .hands { direction: ltr; }  /* physical key order, also when the menu is in Urdu */
+/* letter-spacing and break-all would split joined Urdu letters */
+#r-text[lang="ur"] { font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif; direction: rtl; text-align: right; letter-spacing: 0; word-spacing: normal; word-break: normal; line-height: 2.2; max-height: calc(var(--fs, 30px) * 2.2 * 3); }
+#r-text[lang="ur"] span.cur::before { left: auto; right: -1px; }
+.kb-urdu .key { height: 62px; display: flex; flex-direction: column; justify-content: center; align-items: center; line-height: 1.1; padding: 0 0 6px; }
+.kb-urdu .key .ur, .kb-urdu .key .ur-s { font-family: 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif; font-weight: 400; }
+.kb-urdu .key .ur { font-size: 19px; line-height: 1.4; }
+.kb-urdu .key .ur-s { position: absolute; top: 2px; right: 5px; font-size: 12px; opacity: .75; }
+.kb-urdu .key small { display: block; }
+@media (max-width: 760px) {
+  .kb-urdu .key { height: 54px; }
+  .kb-urdu .key .ur { font-size: 16px; }
+  .kb-urdu .key .ur-s { font-size: 10px; right: 2px; }
+  .kb-urdu .key small { display: none; }
+}
+@media (max-width: 480px) {
+  .kb.kb-urdu { padding: 4px; gap: 3px; }
+  .kb-urdu .kb-row { gap: 2px; }
+  .kb-urdu .key { border-radius: 6px; }
+  .kb-urdu .key.mod { font-size: 9px; overflow: hidden; }
+}
+@media (max-width: 480px) { .kb-urdu .key:not(.mod) { height: 60px; padding-top: 11px; } .kb-urdu .key .ur-s { top: 1px; right: 1px; } }

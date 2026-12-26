@@ -1,5 +1,6 @@
 # Netlify response headers (put this file in the ROOT of the deployed site, next to index.html).
 /*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-2EuqL1Ib8qAsXsWEd29OJPUeBuYXbcDvJFYyC/zkkDI=' 'sha256-AdU8SmXAmGujST0rfiQ7zzTLD69UnYQNECHwmajL6OY=' 'sha256-8aLhepmtU8ulDj2jbNgSjhRdl+TIVKCUjgODfXmzzw4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -11,6 +12,10 @@
   X-Robots-Tag: noindex, nofollow
 /js/admin/*
   Cache-Control: no-store
+
+# The service worker must always be fetched fresh so updates reach players.
+/sw.js
+  Cache-Control: no-cache
 
 # Runtime Supabase browser configuration is generated at deploy time.
 /config.runtime.js

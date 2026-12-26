@@ -36,7 +36,10 @@ window.TM = window.TM || {};
       unlocks: { themes: ['neon'], keyboards: ['classic'], cars: ['race'] }, equip: { theme: 'neon', keyboard: 'classic', car: 'race' },
       daily: { last: null, streak: 0, best: 0, done: {} }, login: { last: null, streak: 0 }, missions: { date: null, progress: {}, claimed: {} },
       learn: {}, finger: {}, fingerStats: {}, selfAssess: [],
-      records: { endless: 0, maxMult: 0, rainBest: 0, rainWords: 0, raceWins: 0, perfect: 0, mpRaces: 0 } };
+      records: { endless: 0, maxMult: 0, rainBest: 0, rainWords: 0, raceWins: 0, perfect: 0, mpRaces: 0 },
+      /* V2 features: per-session ledger, per-key totals, goals, custom tests, playlists, challenges, certificates, seasons */
+      sessions: [], keyStats: {}, goals: { daily: { games: 2, chars: 300 }, weekly: { games: 10, chars: 3000, wpm: 40 } },
+      customTests: [], playlists: [], challenges: {}, certs: [], seasons: { awarded: {} } };
   }
   TM.Store = {
     profiles: function () { return ls.get('tm_profiles', { activeId: null, list: [] }); },
@@ -72,13 +75,32 @@ window.TM = window.TM || {};
       return out;
     },
     importAll: function (obj) {
+      obj = TM.cleanImport(obj);
       if (!obj || obj.app !== 'Typing Master' || obj.kind !== 'player-backup' || !obj.profiles || !Array.isArray(obj.profiles.list)) throw new Error('This is not a Typing Master player backup file.');
       obj.profiles.list.forEach(function (x) {
         if (!/^[a-z0-9]{6,24}$/.test(x.id)) throw new Error('Backup contains an invalid player id.');
-        if (obj.players[x.id]) ls.set('tm_p_' + x.id, TM.merge(blankPlayer(x.name), obj.players[x.id]));
+        if (obj.players[x.id]) ls.set('tm_p_' + x.id, TM.merge(blankPlayer(x.name), sameTypes(obj.players[x.id], blankPlayer(x.name))));
       });
       this.saveProfiles(obj.profiles); if (obj.settings) TM.saveSettings(obj.settings); this._cache = null;
     }
   };
   TM.blankPlayer = blankPlayer;
+  /* Imported files are untrusted: drop markup, unsafe avatars, prototype keys and wrongly typed player numbers. */
+  TM.safeAvatar = function (v) { return typeof v === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/]+={0,2}$/.test(v) ? v : null; };
+  TM.cleanImport = function clean(v, key) {
+    if (key === 'avatar') return TM.safeAvatar(v);
+    if (typeof v === 'string') return v.replace(key === 'text' ? /[<>]/g : /[<>"`]/g, '');
+    if (Array.isArray(v)) return v.map(function (x) { return clean(x, key); });
+    if (!v || typeof v !== 'object') return v;
+    var o = {}; Object.keys(v).forEach(function (k) { if (!/^(__proto__|constructor|prototype)$/.test(k) && !/[<>"'`]/.test(k)) o[k] = clean(v[k], k); });
+    return o;
+  };
+  function sameTypes(v, tpl) {
+    Object.keys(v).forEach(function (k) {
+      var t = tpl[k]; if (t === null || t === undefined) return;
+      if (typeof t !== typeof v[k] || Array.isArray(t) !== Array.isArray(v[k])) delete v[k];
+      else if (typeof t === 'object' && !Array.isArray(t)) sameTypes(v[k], t);
+    });
+    return v;
+  }
 })(window.TM);

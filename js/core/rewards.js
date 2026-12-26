@@ -28,7 +28,8 @@ window.TM = window.TM || {};
     var p = TM.Store.player(); if (!p) return null;
     var cfg = TM.content().settings.rewards, diff = TM.content().settings.difficulty[res.difficulty || 'beginner'] || 1;
     var before = R.levelInfo(p.xp).level, wpm = Math.round(res.wpm), acc = TM.round(res.acc, 1), out = { bonuses: [], newAchievements: [] };
-    var valid = res.chars >= 5 && res.ms >= 1500 && wpm <= 250;                       // simple sanity check against impossible results
+    var ac = TM.AntiCheat ? TM.AntiCheat.check(res) : { suspect: false, flags: [] };     // anti-cheat: suspicious results earn nothing and are flagged
+    var valid = res.chars >= 5 && res.ms >= 1500 && wpm <= 250 && !ac.suspect;          // simple sanity check against impossible results
     var xp = valid ? Math.round(res.chars * cfg.xpPerChar * diff * (acc / 100)) : 0;
     var coins = valid ? Math.round((res.correctChars / 5) * cfg.coinPerWord * diff) : 0;
     if (valid && acc >= 95 && res.chars >= 40) { coins += cfg.accuracyBonus; out.bonuses.push({ label: 'Accuracy 95%+', coins: cfg.accuracyBonus }); }
@@ -40,6 +41,7 @@ window.TM = window.TM || {};
     if (acc >= 100 && res.chars >= 50) p.records.perfect += 1;
     p.history.unshift({ mode: res.mode, label: res.label || res.mode, wpm: wpm, acc: acc, chars: res.chars, ms: Math.round(res.ms), xp: xp, coins: coins, at: Date.now() });
     p.history = p.history.slice(0, 200);
+    if (TM.Sessions) TM.Sessions.record(p, res, { xp: xp, coins: coins, wpm: wpm, acc: acc, valid: valid, flags: ac.flags, suspect: ac.suspect });
     if (res.fingers) Object.keys(res.fingers).forEach(function (f) { var s = p.fingerStats[f] || (p.fingerStats[f] = { ok: 0, err: 0 }); s.ok += res.fingers[f].ok; s.err += res.fingers[f].err; });
     // missions
     R.ensureMissions(p);
@@ -49,7 +51,7 @@ window.TM = window.TM || {};
     var after = R.levelInfo(p.xp).level; if (after > before) out.levelUp = after;
     out.newAchievements = R.checkAchievements(p);
     TM.Store.save();
-    if (TM.Online && TM.Online.enabled()) TM.Online.submitResult(res).catch(function () { /* offline – local result already saved */ });
+    if (TM.Online && TM.Online.enabled() && res.mode !== 'tournament' && res.mode !== 'assignment') TM.Online.submitResult(res).catch(function () { if (TM.toast) TM.toast('Saved on this device only. The server did not record this result.', 'bad', 4500); });
     return out;
   };
 

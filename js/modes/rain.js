@@ -13,7 +13,7 @@ window.TM = window.TM || {};
       '<button class="btn primary big" id="w-start">' + I('play') + ' Start</button><p class="small muted">Background: Milky Way and NASA “Earth at night” photos.</p></div></div></div>' +
       '<div class="rain-input"><div class="typed" id="w-typed"></div><div class="stat"><small>WPM</small><b id="w-wpm">0</b></div><div class="stat acc"><small>Accuracy</small><b id="w-acc">100%</b></div></div>';
     var cv = $('#w-cv', root), x = cv.getContext('2d'), W = 0, H = 0, words = [], typed = '', lives = cfg.lives || 5, score = 0, combo = 0, lvl = 1, destroyed = 0;
-    var running = false, over = false, last = 0, spawnT = 0, freezeT = 0, t0 = 0, playMs = 0, keys = 0, okKeys = 0, letters = 0, raf = 0, shake = 0, flash = 0, paused = false;
+    var keyAt = null, running = false, over = false, last = 0, spawnT = 0, freezeT = 0, t0 = 0, playMs = 0, keys = 0, okKeys = 0, letters = 0, raf = 0, shake = 0, flash = 0, paused = false;
     var bg = new Image(); bg.src = 'assets/img/space-milkyway.jpg'; var earth = new Image(); earth.src = 'assets/img/earth-night.jpg';
     function size() { var r = cv.parentNode.getBoundingClientRect(); W = r.width; H = Math.max(320, Math.min(560, W * 0.52)); cv.width = W * devicePixelRatio; cv.height = H * devicePixelRatio; cv.style.height = H + 'px'; x.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); }
     size(); addEventListener('resize', size);
@@ -80,16 +80,17 @@ window.TM = window.TM || {};
       if (!running || paused) return;
       if (k.back) { setTyped(typed.slice(0, -1)); return; }
       if (k.ch === ' ' || k.ch === '\n') { if (typed) { keys++; combo = 0; setTyped(''); TM.Audio.bad(); } return; }
+      if (keyAt === null) { keyAt = playMs; TM.Online.beginRun(); }
       keys++; var next = typed + k.ch, any = words.some(function (w) { return w.text.indexOf(next) === 0; });
       if (!any) { combo = 0; TM.Audio.bad(); var el = $('#w-typed', root); el.style.borderColor = 'var(--bad)'; el.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 200); return; }
       okKeys++; TM.Audio.key(); setTyped(next);
       var done = words.filter(function (w) { return w.text === typed; }).sort(function (a, b) { return b.y - a.y; })[0]; if (done) kill(done);
     }
-    function start() { $('#w-ov', root).classList.add('hidden'); running = true; over = false; t0 = performance.now(); last = 0; hearts(); TM.keyHandler = onKey; raf = requestAnimationFrame(loop); }
+    function start() { $('#w-ov', root).classList.add('hidden'); running = true; over = false; keyAt = null; TM.Online.resetRun(); t0 = performance.now(); last = 0; hearts(); TM.keyHandler = onKey; raf = requestAnimationFrame(loop); }
     function end() {
       running = false; over = true; cancelAnimationFrame(raf); TM.keyHandler = null; TM.Audio.lose(); draw(0);
       var p = TM.Store.player(), rec = score > p.records.rainBest; if (rec) p.records.rainBest = score; p.records.rainWords = Math.max(p.records.rainWords, destroyed);
-      var out = TM.Rewards.finish({ mode: 'rain', label: 'Word Rain', difficulty: level, wpm: TM.Rewards.wpm(letters, playMs), acc: TM.Rewards.accuracy(okKeys, keys), chars: Math.max(letters, keys), correctChars: letters, keys: keys, correctKeys: okKeys, ms: playMs, extraXp: Math.round(score / 20) });
+      var out = TM.Rewards.finish({ mode: 'rain', label: 'Word Rain', difficulty: level, wpm: TM.Rewards.wpm(letters, playMs), acc: TM.Rewards.accuracy(okKeys, keys), chars: Math.max(letters, keys), correctChars: letters, keys: keys, correctKeys: okKeys, ms: playMs, serverMs: playMs - (keyAt || 0), extraXp: Math.round(score / 20) });
       var ov = $('#w-ov', root); ov.classList.remove('hidden');
       ov.innerHTML = '<div class="panel" style="min-width:300px"><h2 style="justify-content:center;font-size:24px">' + TM.emoji(rec ? '1f3c6' : '1f30d') + ' ' + (rec ? 'New record!' : 'Game over') + '</h2>' +
         '<div class="hud" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><small>Score</small><b>' + score + '</b></div><div class="stat"><small>Words</small><b>' + destroyed + '</b></div><div class="stat"><small>Level</small><b>' + lvl + '</b></div>' +

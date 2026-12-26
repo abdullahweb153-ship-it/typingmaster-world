@@ -89,7 +89,7 @@ window.TM = window.TM || {};
     function onKey(k) {
       if (state !== 'race' || finished) return;
       if (k.back) { session.backspace(k.word); return; }
-      var r = session.key(k.ch); if (!r) return; TM.Audio.key(); if (r.ok) { boost = Math.min(1, boost + 0.15); } else TM.Audio.bad();
+      TM.Online.beginRun(); var r = session.key(k.ch); if (!r) return; TM.Audio.key(); if (r.ok) { boost = Math.min(1, boost + 0.15); } else TM.Audio.bad();
     }
     function playerDone() {
       finished = true; me = 1; var pl = place(), s = session.stats(); state = 'done'; TM.keyHandler = null; draw(performance.now()); hud();

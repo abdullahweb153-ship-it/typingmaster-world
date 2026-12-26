@@ -27,9 +27,10 @@ window.TM = window.TM || {};
   TM.Run.start = function (cfg) { TM.go('run', cfg); };
 
   TM.register('run', function (root, cfg) {
-    var st = TM.settings(), parts = cfg.parts || [cfg.text || ''], partIdx = 0, agg = { keys: 0, correctKeys: 0, chars: 0, correctChars: 0, ms: 0, errors: 0, fingers: {}, keyErr: {} };
+    var st = TM.settings(), parts = cfg.parts || [cfg.text || ''], partIdx = 0, agg = { keys: 0, correctKeys: 0, chars: 0, correctChars: 0, ms: 0, errors: 0, fingers: {}, keyErr: {}, keyTot: {}, backspaces: 0, timeline: [] };
     var stream = !!cfg.stream, timeLimit = cfg.timeLimit || 0, endless = cfg.mode === 'endless', fingerMode = !!cfg.fingerMode;
     var showKb = fingerMode || cfg.showKeyboard || st.showKeyboard, kb = null, session = null, timer = 0, done = false, spans = [], lastCur = 0;
+    var urdu = cfg.mode === 'urdu';
     var score = 0, streak = 0, mult = 1, maxMult = 1, wordErr = false, wordStart = 0, wrongRow = 0;
     root.innerHTML =
       '<div class="head"><button class="btn sm back" id="r-back">' + TM.icon('arrow-left') + ' Back</button><h2>' + TM.icon(cfg.icon || 'keyboard') + ' ' + TM.esc(cfg.title) + '</h2>' +
@@ -37,7 +38,7 @@ window.TM = window.TM || {};
       (cfg.vocab ? '<div class="vocab" id="r-vocab"></div>' : '') +
       '<div class="hud">' + stat('wpm', 'WPM', '0') + stat('acc', 'Accuracy', '100%', 'acc') + stat('time', timeLimit ? 'Time left' : 'Time', timeLimit ? TM.fmtTime(timeLimit * 1000) : '0:00') +
       stat('ok', 'Correct chars', '0', 'good') + stat('bad', 'Mistakes', '0', 'bad') + (endless ? stat('score', 'Score  <span class="mult" id="r-mult">x1</span>', '0') : stat('prog', stream ? 'Words' : 'Progress', stream ? '0' : '0%')) + '</div>' +
-      '<div class="typebox" id="r-box"><div class="text' + (st.caret === 'block' ? ' caret-block' : '') + '" id="r-text" style="--fs:' + st.fontSize + 'px"></div>' +
+      '<div class="typebox" id="r-box"><div class="text' + (st.caret === 'block' ? ' caret-block' : '') + '" id="r-text"' + (urdu ? ' dir="rtl" lang="ur"' : '') + ' style="--fs:' + st.fontSize + 'px"></div>' +
       '<div class="hint" id="r-hint">' + TM.icon('keyboard') + '&nbsp; Start typing to begin – the timer starts on your first key</div></div>' +
       (stream ? '' : '<div class="progress"><i id="r-bar"></i></div>') +
       (fingerMode ? '<div class="warn okk" id="r-warn">' + TM.icon('hand') + ' Place your fingers on the home row: A S D F — J K L ;</div>' : '') +
@@ -103,7 +104,7 @@ window.TM = window.TM || {};
       if (timeLimit && session && session.started && totals().ms >= timeLimit * 1000) { session.finish(); }
     }
     function partDone(sess) {
-      var s = sess.stats(); agg.keys += sess.keys; agg.correctKeys += sess.correctKeys; agg.chars += s.chars; agg.correctChars += s.correctChars; agg.ms += s.ms; agg.errors += sess.errors;
+      var s = sess.stats(); agg.typed = (agg.typed || '') + sess.typed.map(function (c) { return c.ch; }).join(''); var offMs = agg.ms, offOk = agg.correctChars; sess.timeline.forEach(function (pt) { agg.timeline.push([offMs + pt[0], offOk + pt[1]]); }); agg.backspaces += sess.backspaces; Object.keys(sess.keyTot).forEach(function (k) { agg.keyTot[k] = (agg.keyTot[k] || 0) + sess.keyTot[k]; }); agg.keys += sess.keys; agg.correctKeys += sess.correctKeys; agg.chars += s.chars; agg.correctChars += s.correctChars; agg.ms += s.ms; agg.errors += sess.errors;
       Object.keys(sess.fingers).forEach(function (f) { var a = agg.fingers[f] || (agg.fingers[f] = { ok: 0, err: 0 }); a.ok += sess.fingers[f].ok; a.err += sess.fingers[f].err; });
       Object.keys(sess.keyErr).forEach(function (k) { agg.keyErr[k] = (agg.keyErr[k] || 0) + sess.keyErr[k]; });
       if (!stream && partIdx < parts.length - 1) { partIdx++; TM.Audio.word(); session = null; setTimeout(newSession, 250); return; }
@@ -111,9 +112,10 @@ window.TM = window.TM || {};
     }
     function finishRun() {
       if (done) return; done = true; clearInterval(timer); TM.keyHandler = null; session = null;
-      var t = { keys: agg.keys, correctKeys: agg.correctKeys, ms: agg.ms, chars: agg.chars, correctChars: agg.correctChars, errors: agg.errors };
+      var t = { typed: agg.typed || '', attemptRef: cfg.attempt, keys: agg.keys, correctKeys: agg.correctKeys, ms: agg.ms, chars: agg.chars, correctChars: agg.correctChars, errors: agg.errors };
       t.wpm = TM.Rewards.wpm(t.correctChars, t.ms); t.raw = TM.Rewards.wpm(t.chars, t.ms); t.acc = TM.Rewards.accuracy(t.correctKeys, t.keys);
-      var res = { mode: cfg.mode, label: cfg.title, difficulty: cfg.difficulty, wpm: t.wpm, acc: t.acc, chars: t.chars, correctChars: t.correctChars, keys: t.keys, correctKeys: t.correctKeys, ms: t.ms, fingers: agg.fingers };
+      var res = { mode: cfg.mode, label: cfg.title, difficulty: cfg.difficulty, wpm: t.wpm, acc: t.acc, chars: t.chars, correctChars: t.correctChars, keys: t.keys, correctKeys: t.correctKeys, ms: t.ms, fingers: agg.fingers,
+        keyErr: agg.keyErr, keyTot: agg.keyTot, backspaces: agg.backspaces, timeline: agg.timeline, text: (cfg.text || (cfg.parts || []).join(' ')).slice(0, 3000) };
       if (t.chars === 0) { TM.back(); return; }
       var p = TM.Store.player(), extra = {};
       if (endless) { if (score > p.records.endless) { p.records.endless = score; extra.record = true; } p.records.maxMult = Math.max(p.records.maxMult, maxMult); res.extraXp = Math.round(score / 10); }
@@ -121,11 +123,19 @@ window.TM = window.TM || {};
       var out = TM.Rewards.finish(res);
       TM.go('results', { cfg: cfg, t: t, out: out, keyErr: agg.keyErr, fingers: agg.fingers, score: score, mult: maxMult, extra: extra }, { back: true });
     }
-    function onKey(k) {
+    function onKey(k, e) {
       if (done || !session) return;
+      if (urdu && k.ch) {
+        var c = k.ch;   // Caps Lock must not switch to the Shift layer
+        if (e && e.getModifierState && e.getModifierState('CapsLock') && /^[a-z]$/i.test(c)) c = c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase();
+        k = { ch: TM.toUrdu(c) };
+      }
       $('#r-hint', root) && $('#r-hint', root).remove(); $('#r-box', root).classList.add('focus');
       if (k.back) { if (!st.strict) { session.backspace(k.word); TM.Audio.key(); } return; }
       if (!session.started) { /* timer starts now */ }
+      /* before the key is processed: the last character ends the round and submits */
+      if (cfg.onFirstKey && !cfg.started) { cfg.started = true; cfg.onFirstKey(); }
+      if (!cfg.onFirstKey) TM.Online.beginRun();
       var exp = session.expected(), r = session.key(k.ch); if (!r) return;
       TM.Audio.key(); if (kb) kb.flash(k.ch, r.ok);
       if (!r.ok) { TM.Audio.bad(); wordErr = true; wrongRow++; if (endless) { streak = 0; mult = 1; } } else wrongRow = 0;
@@ -157,13 +167,13 @@ window.TM = window.TM || {};
     }
     function drawKb() {
       var w = $('#r-kbw', root); w.innerHTML = ''; kb = null;
-      if (showKb) { kb = new TM.Keyboard(w, { legend: fingerMode, onKey: onKey }); if (session) kb.highlight(session.expected()); }
+      if (showKb) { kb = new TM.Keyboard(w, { legend: fingerMode, onKey: onKey, urdu: urdu }); if (session) kb.highlight(session.expected()); }
     }
     $('#r-back', root).onclick = function () { TM.back(); };
     $('#r-restart', root).onclick = function () { TM.go('run', cfg, { back: true }); };
     if ($('#r-finish', root)) $('#r-finish', root).onclick = function () { if (session && session.started) session.finish(); else TM.back(); };
     $('#r-kb', root).onclick = function () { showKb = !showKb; this.innerHTML = TM.icon('keyboard') + ' ' + (showKb ? 'Hide' : 'Show') + ' keyboard'; drawKb(); };
-    TM.keyHandler = onKey; TM.escHandler = pause; TM.currentRun = { pause: function () { if (session) session.pause(); } };
+    cfg.started = false; cfg.attempt = null; TM.keyHandler = onKey; TM.escHandler = pause; TM.currentRun = { pause: function () { if (session) session.pause(); } };
     newSession(); drawKb(); timer = setInterval(tick, 200);
     return { cleanup: function () { clearInterval(timer); TM.currentRun = null; TM.escHandler = null; }, photo: cfg.photo, noReturn: true };
   });

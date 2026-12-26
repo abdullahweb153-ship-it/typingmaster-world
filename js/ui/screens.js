@@ -38,7 +38,8 @@ window.TM = window.TM || {};
       '<div class="cta"><button class="btn primary big" id="h-play">' + I('play') + ' Play Now</button><button class="btn big" data-go="modes">' + I('gamepad') + ' Game Modes</button></div>' +
       (p ? '<div class="statline"><span class="chip">' + E('26a1') + ' Best ' + p.bestWpm + ' WPM</span><span class="chip">' + E('1f3c5') + ' Level ' + lv.level + ' / ' + TM.Rewards.levelCfg().count + '</span><span class="chip">' + E('1f3af') + ' ' + p.games + ' games</span></div>' : '') +
       '</div><div class="hero-card"><img src="assets/img/earth-night.jpg" alt="Earth at night, photo by NASA"><div class="ov"></div><div class="cap"><b>' + E('1f30d') + ' Type with the world</b><p class="small muted" style="margin:.3em 0 0">Daily challenge, multiplayer rooms and online leaderboards.</p></div></div></div>' +
-      '<div class="tiles">' + tiles.map(function (t) { return '<button class="tile" data-go="' + t[0] + '"><span class="ti">' + I(t[1]) + '</span><b>' + t[2] + '</b><small>' + t[3] + '</small></button>'; }).join('') + '</div>' +
+      '<div class="tiles">' + tiles.map(function (t) { return '<button class="tile" data-go="' + t[0] + '"><span class="ti">' + I(t[1]) + '</span><b>' + t[2] + '</b><small>' + t[3] + '</small></button>'; }).join('') +
+      '<a class="tile admin" href="admin.html"><span class="ti">' + I('user-shield') + '</span><b>Admin Login</b><small>Owners &amp; admins only</small></a></div>' +
       (p ? '<div class="grid g2" style="margin-top:18px"><div class="panel missions"><h2>' + I('bullseye') + ' Daily missions</h2><div id="h-missions"></div></div>' +
         '<div class="panel"><h2>' + I('calendar-day') + ' Daily challenge</h2><p>' + (TM.Rewards.dailyDone() ? E('2705') + ' Done today – come back tomorrow!' : 'A new challenge is waiting. Streak: <b>' + p.daily.streak + '</b> day(s).') + '</p>' +
         '<button class="btn primary" id="h-daily">' + I('play') + ' ' + (TM.Rewards.dailyDone() ? 'Practise again' : 'Start daily challenge') + '</button></div></div>' : '');
@@ -262,8 +263,8 @@ window.TM = window.TM || {};
     $$('[data-sw]', root).forEach(function (b) { b.onclick = function () { TM.Store.switchTo(b.getAttribute('data-sw')); TM.applyTheme(); TM.go('profile', null, { back: true }); }; });
     $$('[data-del]', root).forEach(function (b) { b.onclick = function () { TM.confirm('Delete this player and all their progress? This cannot be undone.', function () { TM.Store.deleteProfile(b.getAttribute('data-del')); TM.go('profile', null, { back: true }); }); }; });
     $('#pf-new', root).onclick = function () { TM.askName(function () { TM.Rewards.dailyLogin(); TM.go('profile', null, { back: true }); }, true); };
-    $('#pf-exp', root).onclick = function () { TM.download('typing-master-backup-' + TM.today() + '.json', JSON.stringify(TM.Store.exportAll(), null, 1)); TM.toast(I('check') + ' Backup downloaded.', 'good'); };
-    $('#pf-imp', root).onchange = function () { var f = this.files[0]; if (!f) return; TM.readFile(f).then(function (txt) { TM.Store.importAll(JSON.parse(txt)); TM.applyTheme(); TM.toast(I('check') + ' Backup imported.', 'good'); TM.go('profile', null, { back: true }); }).catch(function (e) { TM.toast(esc(e.message || 'Import failed'), 'bad'); }); };
+    $('#pf-exp', root).onclick = function () { TM.Feat.downloadBackup(); };
+    $('#pf-imp', root).onchange = function () { var f = this.files[0]; if (!f) return; this.value = ''; TM.readFile(f).then(function (t) { TM.Feat.importBackup(t, function () { TM.go('profile', null, { back: true }); }); }); };
     if ($('#pf-online', root)) onlineBox($('#pf-online', root));
   });
   function drawCharts(root, p) {
@@ -291,8 +292,10 @@ window.TM = window.TM || {};
     var u = TM.Online.user();
     if (u) { el.innerHTML = '<p class="small">Signed in as <b>' + esc(u.email) + '</b></p><button class="btn sm" id="on-out">' + I('right-from-bracket') + ' Sign out</button>'; $('#on-out', el).onclick = function () { TM.Online.signOut().then(function () { onlineBox(el); }); }; return; }
     el.innerHTML = '<form id="on-f" class="grid" style="gap:8px"><input type="email" id="on-e" placeholder="E-mail" required><input type="password" id="on-p" placeholder="Password (min 6)" minlength="6" required>' +
-      '<div class="row"><button class="btn sm primary">' + I('right-to-bracket') + ' Sign in</button><button type="button" class="btn sm" id="on-up">' + I('user-plus') + ' Create account</button></div><p class="small" id="on-msg"></p></form>';
+      '<div class="row"><button class="btn sm primary">' + I('right-to-bracket') + ' Sign in</button><button type="button" class="btn sm" id="on-up">' + I('user-plus') + ' Create account</button></div>' +
+      '<div class="row"><button type="button" class="btn sm" id="on-g">Continue with Google</button></div><p class="small" id="on-msg"></p></form>';
     var msg = $('#on-msg', el);
+    $('#on-g', el).onclick = function () { TM.Online.signInGoogle().catch(function (er) { msg.textContent = er.message; }); };
     $('#on-f', el).onsubmit = function (e) { e.preventDefault(); TM.Online.signIn($('#on-e', el).value, $('#on-p', el).value).then(function () { onlineBox(el); TM.toast(I('check') + ' Signed in', 'good'); }).catch(function (er) { msg.textContent = er.message; }); };
     $('#on-up', el).onclick = function () { TM.Online.signUp($('#on-e', el).value, $('#on-p', el).value, TM.Store.player().name).then(function (r) { if (r.needsConfirm) msg.textContent = 'Check your e-mail to confirm the account, then sign in.'; else onlineBox(el); }).catch(function (er) { msg.textContent = er.message; }); };
   }
@@ -345,8 +348,8 @@ window.TM = window.TM || {};
         TM.Audio.apply(); TM.applyTheme(); if (k === 'muted') TM.renderTop(); if (k === 'sfx') TM.Audio.key(); if (k === 'reduceMotion') { if (st.reduceMotion) TM.Bg3D.pause(); else TM.Bg3D.start(); }
       });
     });
-    $('#st-exp', root).onclick = function () { TM.download('typing-master-backup-' + TM.today() + '.json', JSON.stringify(TM.Store.exportAll(), null, 1)); };
-    $('#st-imp', root).onchange = function () { var f = this.files[0]; if (!f) return; TM.readFile(f).then(function (t) { TM.Store.importAll(JSON.parse(t)); TM.toast(I('check') + ' Imported', 'good'); TM.applyTheme(); TM.renderTop(); }).catch(function (e) { TM.toast(esc(e.message), 'bad'); }); };
+    $('#st-exp', root).onclick = function () { TM.Feat.downloadBackup(); };
+    $('#st-imp', root).onchange = function () { var f = this.files[0]; if (!f) return; this.value = ''; TM.readFile(f).then(function (t) { TM.Feat.importBackup(t, function () { TM.renderTop(); }); }); };
     $('#st-reset', root).onclick = function () { TM.confirm('Reset all progress of <b>' + esc(TM.Store.player().name) + '</b>? Export a backup first if you want to keep it.', function () { var id = TM.Store.activeId(), n = TM.Store.player().name; TM.Store.write(id, TM.blankPlayer(n)); TM.Store._cache = null; TM.applyTheme(); TM.renderTop(); TM.toast('Progress reset.', 'good'); }); };
   });
 })(window.TM);

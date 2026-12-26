@@ -243,10 +243,135 @@ window.TM = window.TM || {};
       A.panel('Restore', 'upload', '<p class="small muted">Restoring replaces the content and players in this browser. Make a backup first.</p><label class="btn">' + I('file-import') + ' Choose backup file<input type="file" id="bk-imp" accept=".json" hidden></label>') +
       A.panel('Reset content', 'broom', '<p class="small muted">Puts all words, sentences, lessons, rewards and settings back to the original defaults (into the draft). Players are not touched.</p><button class="btn danger" id="bk-reset">' + I('broom') + ' Reset content to defaults</button>') + '</div>';
     $('#bk-exp').onclick = function () { A.guard(); var out = { app: 'Typing Master', kind: 'admin-backup', version: 1, exported: new Date().toISOString(), published: TM.ls.get('tm_content_published', null), draft: TM.ls.get('tm_content_draft', null), players: TM.Store.exportAll() };
-      if ($('#bk-adm').checked) out.admins = A.accounts(); TM.download('typing-master-admin-backup-' + TM.today() + '.json', JSON.stringify(out, null, 1)); A.log('Downloaded backup'); };
-    $('#bk-imp').onchange = function () { var f = this.files[0]; if (!f) return; TM.readFile(f).then(function (t) { var o = JSON.parse(t); if (!o || o.app !== 'Typing Master' || o.kind !== 'admin-backup') throw new Error('Not a Typing Master admin backup.');
+      if ($('#bk-adm').checked) out.admins = A.accounts(); TM.Feat.askPass('Enter 10+ characters to encrypt the file. Leave empty for an unencrypted file (not allowed with admin accounts). A forgotten passphrase cannot be recovered.', function (pass) {
+        if (!pass && out.admins) return TM.toast('A passphrase is required when admin accounts are included.', 'bad');
+        (pass ? TM.Feat.encryptBackup(out, pass) : Promise.resolve(out)).then(function (o) { TM.download('typing-master-admin-backup-' + TM.today() + '.json', JSON.stringify(o, null, 1)); A.log('Downloaded backup'); }).catch(function (e) { TM.toast(esc(e.message), 'bad'); });
+      }); };
+    $('#bk-imp').onchange = function () { var f = this.files[0]; if (!f) return; TM.readFile(f).then(function (t) { var env = JSON.parse(t); if (!env || env.kind !== 'encrypted-backup') return env;
+      return new Promise(function (res, rej) { TM.Feat.askPass('This backup is encrypted. Enter its passphrase.', function (p) { TM.Feat.decryptBackup(env, p).then(res, rej); }); }); }).then(function (raw) { var o = TM.cleanImport(raw); if (!o || o.app !== 'Typing Master' || o.kind !== 'admin-backup') throw new Error('Not a Typing Master admin backup.');
       TM.confirm('Restore this backup? Current content and players in this browser will be replaced.', function () { A.guard(); if (o.published && o.published.data && typeof o.published.data === 'object') TM.ls.set('tm_content_published', o.published); else TM.ls.del('tm_content_published'); if (o.draft) TM.ls.set('tm_content_draft', o.draft); else TM.ls.del('tm_content_draft');
         if (o.players) TM.Store.importAll(o.players); if (o.admins && o.admins.list && o.admins.list.length) A.saveAccounts(o.admins); TM.resetContentCache(); A.log('Restored backup'); TM.toast(I('check') + ' Backup restored', 'good'); A.markDirty(); }); }).catch(function (e) { TM.toast(esc(e.message), 'bad'); }); };
     $('#bk-reset').onclick = function () { TM.confirm('Reset all content to the original defaults (in the draft)?', function () { A.saveDraft(TM.clone(TM.DEFAULT_CONTENT), 'reset content to defaults'); TM.toast(I('check') + ' Draft reset – press Publish to apply.', 'good'); }); };
+  } });
+
+  /* 21 – Scheduler & Tournaments (feature 19). Online: the server publishes due content (tm_apply_due_publishes).
+     Local (no server): the schedule is kept in this browser and runs the next time this admin panel opens. */
+  var SCHED_KEY = 'tm_schedule_local';
+  A.applyDueLocal = function () {
+    var list = TM.ls.get(SCHED_KEY, []), now = Date.now();
+    var due = list.filter(function (x) { return Date.parse(x.at) <= now; });
+    if (!due.length) return false;
+    due.sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); });
+    var newest = due[due.length - 1];
+    TM.ls.set('tm_content_published', { data: newest.data, at: new Date().toISOString(), by: 'scheduled' });
+    TM.resetContentCache();
+    TM.ls.set(SCHED_KEY, list.filter(function (x) { return due.indexOf(x) < 0; }));
+    return true;
+  };
+  function localIso(v) { return v ? new Date(v).toISOString() : null; }
+  A.register({ title: 'Scheduler & Tournaments', icon: 'calendar-day', render: function (el) {
+    var online = A.mode() === 'online' && A.online;
+    el.innerHTML = '<div class="panel"><h2>' + I('calendar-day') + ' Scheduled publishing</h2>' +
+      '<p class="small muted">Schedule the current <b>draft</b> to go live at a set time. ' + (online ? 'The server publishes it at that time, even when no admin page is open.' : 'Local mode: it goes live the next time the Scheduler screen is opened in this browser after that time.') + '</p>' +
+      '<div class="row"><input type="datetime-local" id="sc-at"><button class="btn primary" id="sc-add">' + I('calendar-day') + ' Schedule draft</button></div><div id="sc-list" style="margin-top:12px"></div></div>' +
+      (online ? '<div class="panel" style="margin-top:16px"><h2>' + I('trophy') + ' Tournaments</h2><div class="grid g2" style="gap:8px">' +
+        '<label class="f">Title<input id="tn-t" maxlength="60"></label><label class="f">Starts<input id="tn-s" type="datetime-local"></label><label class="f">Ends<input id="tn-e" type="datetime-local"></label></div>' +
+        '<label class="f" style="margin-top:8px">Text (20–2000 normal keyboard characters)<textarea id="tn-x" rows="3" maxlength="2000"></textarea></label>' +
+        '<button class="btn primary" id="tn-add" style="margin-top:8px">' + I('plus') + ' Create tournament</button>' +
+        '<p class="small muted">Players can see the text only after the start time. Results are checked by the server.</p><div id="tn-list" style="margin-top:12px"></div></div>'
+        : '<p class="small muted" style="margin-top:12px">Tournaments need the online server (see supabase/v2_features.sql and the README).</p>');
+    function refresh() {
+      var box = el.querySelector('#sc-list');
+      if (online) {
+        TM.Online.scheduleList().then(function (rows) {
+          box.innerHTML = rows.length ? rows.map(function (r) { return '<div class="row" style="justify-content:space-between;margin:6px 0"><span>' + new Date(r.publish_at).toLocaleString() + (r.applied_at ? ' · published' : ' · waiting') + '</span>' +
+            (r.applied_at ? '' : '<button class="btn sm danger" data-cancel="' + r.id + '">' + I('trash') + ' Cancel</button>') + '</div>'; }).join('') : '<p class="muted">Nothing scheduled.</p>';
+          box.querySelectorAll('[data-cancel]').forEach(function (b) { b.onclick = function () { TM.Online.scheduleCancel(b.getAttribute('data-cancel')).then(refresh).catch(function (e) { TM.toast(esc(e.message), 'bad'); }); }; });
+        }).catch(function (e) { box.innerHTML = '<p class="muted">' + esc(e.message) + '</p>'; });
+      } else {
+        A.applyDueLocal();
+        var list = TM.ls.get(SCHED_KEY, []);
+        box.innerHTML = list.length ? list.map(function (r, i) { return '<div class="row" style="justify-content:space-between;margin:6px 0"><span>' + new Date(r.at).toLocaleString() + ' · waiting</span><button class="btn sm danger" data-cancel="' + i + '">' + I('trash') + ' Cancel</button></div>'; }).join('') : '<p class="muted">Nothing scheduled.</p>';
+        box.querySelectorAll('[data-cancel]').forEach(function (b) { b.onclick = function () { var l = TM.ls.get(SCHED_KEY, []); l.splice(Number(b.getAttribute('data-cancel')), 1); TM.ls.set(SCHED_KEY, l); refresh(); }; });
+      }
+    }
+    el.querySelector('#sc-add').onclick = function () {
+      try {
+        A.guard();
+        var at = el.querySelector('#sc-at').value; if (!at || Date.parse(at) <= Date.now()) throw new Error('Pick a time in the future.');
+        var data = A.draft();
+        if (online) TM.Online.schedulePublish(localIso(at), data).then(function () { TM.toast(I('check') + ' Scheduled.', 'good'); refresh(); }).catch(function (e) { TM.toast(esc(e.message), 'bad', 4500); });
+        else { var l = TM.ls.get(SCHED_KEY, []); l.push({ id: TM.uid(), at: localIso(at), data: data }); TM.ls.set(SCHED_KEY, l); TM.toast(I('check') + ' Scheduled in this browser.', 'good'); refresh(); }
+      } catch (e) { TM.toast(I('triangle-exclamation') + ' ' + esc(e.message), 'bad', 4500); }
+    };
+    if (online) {
+      function tnList() {
+        TM.Online.tournamentList().then(function (rows) {
+          el.querySelector('#tn-list').innerHTML = rows.length ? rows.map(function (t) { return '<div class="small" style="margin:4px 0">' + esc(t.title) + ' · ' + t.state + ' · ' + t.entries + ' players</div>'; }).join('') : '<p class="muted small">No tournaments yet.</p>';
+        }).catch(function (e) { TM.toast(esc(e.message), 'bad'); });
+      }
+      el.querySelector('#tn-add').onclick = function () {
+        try {
+          A.guard();
+          var t = TM.valid.text(el.querySelector('#tn-t').value, 1, 60), x = el.querySelector('#tn-x').value.replace(/\s+/g, ' ').trim();
+          var s = el.querySelector('#tn-s').value, e2 = el.querySelector('#tn-e').value;
+          if (!t) throw new Error('Give the tournament a title.');
+          if (x.length < 20 || !TM.valid.typeable(x)) throw new Error('Text: 20+ normal keyboard characters.');
+          if (!s || !e2 || Date.parse(e2) <= Date.parse(s)) throw new Error('The end must be after the start.');
+          TM.Online.adminCreateTournament(t, x, localIso(s), localIso(e2)).then(function () { TM.toast(I('check') + ' Tournament created.', 'good'); tnList(); }).catch(function (er) { TM.toast(esc(er.message), 'bad', 4500); });
+        } catch (er) { TM.toast(I('triangle-exclamation') + ' ' + esc(er.message), 'bad', 4500); }
+      };
+      tnList();
+    }
+    refresh();
+  } });
+  /* 22 */ A.register({ title: 'Online analytics', icon: 'chart-line', render: function (el) {
+    if (!(A.mode() === 'online' && A.online)) { el.innerHTML = '<div class="panel"><p class="muted">Online analytics need the online server (Supabase). Local mode has no platform-wide numbers.</p></div>'; return; }
+    el.innerHTML = '<div class="panel"><h2>' + I('chart-line') + ' Platform totals</h2><p class="small muted">Counts from the server, read when this page opens. Only admins can read them.</p><div id="oa-box">Loading…</div></div>';
+    TM.Online.adminStats().then(function (s) {
+      var labels = [['players', 'Players'], ['active_7d', 'Active in the last 7 days'], ['runs_valid', 'Valid runs'], ['runs_flagged', 'Runs flagged for review'], ['classes', 'Classes'], ['class_members', 'Class members'], ['tournaments', 'Tournaments']];
+      el.querySelector('#oa-box').innerHTML = '<table class="t">' + labels.map(function (l) {
+        return '<tr><td>' + l[1] + '</td><td><b>' + esc(String(s[l[0]] == null ? 0 : s[l[0]])) + '</b></td></tr>';
+      }).join('') + '</table><p class="small muted">Flagged runs are left out of weekly seasons and certificates.</p>';
+    }).catch(function (e) { el.querySelector('#oa-box').innerHTML = '<p class="muted">' + esc(e.message) + '</p>'; });
+  } });
+  /* 23, 24 */ [
+    { title: 'Certificates', icon: 'circle-check', load: 'adminCertificates', head: ['Code', 'Name', 'WPM', 'Status', ''] },
+    { title: 'Activity log', icon: 'chart-line', load: 'adminLogs', head: ['When', 'Action', 'Target', 'Reason', 'Admin'] }
+  ].forEach(function (m) {
+    A.register({ title: m.title, icon: m.icon, render: function (el) {
+      if (!(A.mode() === 'online' && A.online)) { el.innerHTML = '<div class="panel"><p class="muted">This needs the online server (Supabase).</p></div>'; return; }
+      el.innerHTML = '<div class="panel"><h2>' + I(m.icon) + ' ' + m.title + '</h2><input type="search" placeholder="Search" aria-label="Search"> <button class="btn">Search</button><div style="overflow-x:auto"></div></div>';
+      var q = el.querySelector('input'), box = el.querySelector('div div');
+      function fail(e) { TM.toast(esc(e.message), 'bad', 4500); }
+      function cells(r) {
+        if (m.load === 'adminLogs') return [new Date(r.at).toLocaleString(), r.action, r.target, r.detail, String(r.actor || 'server').slice(0, 8)].map(esc);
+        return [esc(r.code), esc(r.name), esc(String(r.wpm)), r.revoked ? 'Revoked' : 'Valid', '<button class="btn" data-code="' + esc(r.code) + '" data-to="' + !r.revoked + '">' + (r.revoked ? 'Restore' : 'Revoke') + '</button>'];
+      }
+      function load() {
+        TM.Online[m.load](q.value).then(function (rows) {
+          box.innerHTML = rows.length ? '<table class="t"><tr><th>' + m.head.join('</th><th>') + '</th></tr>' + rows.map(function (r) { return '<tr><td>' + cells(r).join('</td><td>') + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">Nothing found.</p>';
+          box.querySelectorAll('[data-code]').forEach(function (b) {
+            b.onclick = function () {
+              /* two-step: first click asks for a reason, second click applies it */
+              var i = b.previousElementSibling;
+              if (!i) { i = document.createElement('input'); i.placeholder = 'Reason'; i.maxLength = 200; b.parentNode.insertBefore(i, b); i.focus(); return; }
+              try { A.guard(); } catch (e) { return fail(e); }
+              TM.Online.adminCertificateSet(b.dataset.code, b.dataset.to === 'true', i.value).then(load).catch(fail);
+            };
+          });
+        }).catch(fail);
+      }
+      el.querySelector('button').onclick = load; load();
+    } });
+  });
+  A.register({ title: 'Security history', icon: 'shield-halved', render: function (el) {
+    var online = A.mode() === 'online' && A.online;
+    el.innerHTML = '<div class="panel"><h2>' + I('shield-halved') + ' Security history</h2><p class="small muted">' + (online ? 'Admin sign-ins, sign-outs and refused accounts from the server. Wrong passwords appear in the Supabase Auth logs.' : 'Sign-in events stored in this browser only.') + '</p><div style="overflow-x:auto">Loading…</div></div>';
+    var box = el.querySelector('div div');
+    Promise.resolve(online ? TM.Online.securityHistory() : TM.ls.get('tm_security_log', [])).then(function (rows) {
+      box.innerHTML = '<table class="table"><tr><th>When</th><th>Account</th><th>Event</th></tr>' + rows.map(function (r) {
+        return '<tr><td>' + esc(new Date(r.at).toLocaleString()) + '</td><td>' + esc(r.email) + '</td><td>' + esc(r.event) + '</td></tr>'; }).join('') + '</table>';
+    }).catch(function (e) { box.textContent = e.message; });
   } });
 })(window.TM);

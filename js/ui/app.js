@@ -8,6 +8,7 @@ window.TM = window.TM || {};
 
   /* ---------- navigation ---------- */
   TM.go = function (name, params, opts) {
+    if (TM.Online && TM.Online.resetRun) TM.Online.resetRun();   /* leaving a screen abandons its round */
     opts = opts || {};
     if (current && current.cleanup) { try { current.cleanup(); } catch (e) { console.error(e); } }
     if (!opts.back && current && current.name !== name && !current.noReturn) stack.push({ name: current.name, params: current.params }); if (stack.length > 20) stack.shift();
@@ -63,7 +64,8 @@ window.TM = window.TM || {};
     $('#top-sound').onclick = function () { var st = TM.settings(); st.muted = !st.muted; TM.saveSettings(st); TM.Audio.apply(); TM.renderTop(); };
   };
   TM.avatarHtml = function (p, big) {
-    return p.avatar ? '<img class="avatar' + (big ? ' big' : '') + '" src="' + p.avatar + '" alt="">' : '<span class="avatar' + (big ? ' big' : '') + '">' + TM.esc((p.name || '?').charAt(0).toUpperCase()) + '</span>';
+    var pic = TM.safeAvatar(p.avatar);
+    return pic ? '<img class="avatar' + (big ? ' big' : '') + '" src="' + TM.esc(pic) + '" alt="">' : '<span class="avatar' + (big ? ' big' : '') + '">' + TM.esc((p.name || '?').charAt(0).toUpperCase()) + '</span>';
   };
 
   /* ---------- modal + toasts ---------- */

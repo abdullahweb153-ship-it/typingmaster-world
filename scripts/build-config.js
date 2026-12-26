@@ -46,3 +46,54 @@ const config = { supabaseUrl: url, supabaseAnonKey: key };
 const output = '/* Generated during build. Do not edit or commit real credentials. */\nwindow.TM_CONFIG = ' + JSON.stringify(config) + ';\n';
 fs.writeFileSync(path.join(root, 'config.runtime.js'), output, { mode: 0o600 });
 console.log(url ? 'Supabase public client configuration generated.' : 'No Supabase environment variables set; offline mode will be used.');
+
+/* Publish only the site itself. Everything in dist/ must be allowed here: SQL, tests,
+ * documents, audit reports, private configuration and .git never reach it.
+ * A new page or root file must be added to PUBLIC_FILES. */
+const PUBLIC_FILES = [
+  'index.html', 'admin.html', 'verify.html', 'english-typing-learning.html', 'finger-placement-guide.html',
+  'touch-typing-lessons.html', 'typing-practice.html', 'typing-racing.html', 'typing-speed-test.html',
+  'word-rain-game.html',
+  'sw.js', 'config.js', 'config.runtime.js', '_headers', 'site.webmanifest', 'robots.txt', 'sitemap.xml'
+];
+const LICENSE = /^(LICENSE-[A-Za-z0-9]+|[A-Za-z0-9]+\.LICENSE)\.txt$/;
+const PUBLIC_DIRS = {
+  css: (name) => /\.css$/.test(name),
+  js: (name) => /\.js$/.test(name) || LICENSE.test(name),
+  assets: (name) => /\.(png|jpe?g|webp|svg|ico|woff2)$/.test(name) || LICENSE.test(name)
+};
+
+/* Fail the build rather than deploy a site without its headers or pages.
+ * lstat: a symlink could point at a private file, so it does not count. */
+for (const name of PUBLIC_FILES) {
+  const stat = fs.lstatSync(path.join(root, name), { throwIfNoEntry: false });
+  if (!stat || !stat.isFile()) throw new Error('Required site file is missing or not a regular file: ' + name);
+}
+for (const dir of Object.keys(PUBLIC_DIRS)) {
+  const stat = fs.lstatSync(path.join(root, dir), { throwIfNoEntry: false });
+  if (!stat || !stat.isDirectory()) throw new Error('Required site folder is missing: ' + dir);
+}
+
+const dist = path.join(root, 'dist');
+fs.rmSync(dist, { recursive: true, force: true });
+fs.mkdirSync(dist);
+
+function publish(rel) {
+  const target = path.join(dist, rel);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.copyFileSync(path.join(root, rel), target);
+}
+
+function publishDir(rel, allowed) {
+  for (const entry of fs.readdirSync(path.join(root, rel), { withFileTypes: true })) {
+    const child = rel + '/' + entry.name;
+    const hidden = entry.name.startsWith('.');
+    if (!hidden && entry.isDirectory()) publishDir(child, allowed);
+    else if (!hidden && entry.isFile() && allowed(entry.name)) publish(child);
+    else console.warn('Not published: ' + child);
+  }
+}
+
+PUBLIC_FILES.forEach(publish);
+for (const [dir, allowed] of Object.entries(PUBLIC_DIRS)) publishDir(dir, allowed);
+fs.chmodSync(path.join(dist, 'config.runtime.js'), 0o644);
