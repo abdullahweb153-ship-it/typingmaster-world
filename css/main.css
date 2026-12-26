@@ -77,8 +77,19 @@ h3 { margin: 0 0 6px; font-size: 16px; }
 .seg { display: inline-flex; padding: 4px; gap: 4px; background: color-mix(in srgb, var(--bg) 60%, transparent); border: 1px solid var(--line); border-radius: 14px; flex-wrap: wrap; }
 .seg button { border: 0; background: none; padding: 9px 16px; border-radius: 10px; cursor: pointer; font-weight: 700; color: var(--muted); }
 .seg button.on { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #0a0f24; }
-input[type=text], input[type=email], input[type=password], input[type=number], select, textarea { width: 100%; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 70%, transparent); outline: none; }
+:root { color-scheme: dark; }
+/* Every text-like field (including search, date and untyped inputs) shares one look and follows the theme. */
+input:where(:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color], [type=hidden])), select, textarea { width: 100%; padding: 11px 13px; border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--text) 24%, transparent); background: color-mix(in srgb, var(--bg) 70%, transparent); color: var(--text); outline: none; transition: border-color .15s, box-shadow .15s; }
+input:hover, select:hover, textarea:hover { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+input::placeholder, textarea::placeholder { color: color-mix(in srgb, var(--text) 50%, transparent); }
+input:disabled, select:disabled, textarea:disabled { opacity: .5; cursor: not-allowed; }
+select option { background: var(--panel); color: var(--text); }
+input:-webkit-autofill { -webkit-text-fill-color: var(--text); -webkit-box-shadow: 0 0 0 40px var(--panel) inset; }
+input[type=search] { width: 320px; max-width: 100%; }
+input[type=color] { width: 54px; height: 38px; padding: 3px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--text) 24%, transparent); background: var(--panel); cursor: pointer; }
+input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
 label.f { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .switch input { width: 46px; height: 26px; appearance: none; border-radius: 99px; background: var(--line); position: relative; cursor: pointer; transition: .2s; flex: none; }

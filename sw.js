@@ -3,14 +3,15 @@
    - Admin pages/scripts and config.runtime.js: never cached (network only).
    - Supabase and any other cross-origin request: not handled, so it goes straight to the network.
    Bump CACHE when the shell changes. */
-var CACHE = 'tm-shell-v14';
+var CACHE = 'tm-shell-v15';
 var SHELL = [
   './', 'index.html', 'site.webmanifest',
   'css/main.css', 'css/seo.css', 'css/features.css',
   'js/vendor/three.min.js', 'config.js',
   'js/core/icons.js', 'js/data/content.js', 'js/core/util.js', 'js/core/security.js', 'js/core/store.js',
   'js/core/rewards.js', 'js/core/engine.js', 'js/core/keyboard.js', 'js/core/audio-fx.js', 'js/core/online.js',
-  'js/core/three-bg.js', 'js/ui/app.js', 'js/ui/screens.js', 'js/modes/run.js', 'js/modes/rain.js',
+  'js/core/three-bg.js', 'js/core/qr.js', 'js/features/certificate.js', 'assets/img/certificate-bg.svg',
+  'assets/fonts/crimson-text-regular.ttf', 'assets/fonts/crimson-text-italic.ttf', 'assets/fonts/crimson-text-bold.ttf', 'assets/fonts/crimson-text-bold-italic.ttf', 'assets/fonts/tex-gyre-chorus.otf', 'js/ui/app.js', 'js/ui/screens.js', 'js/modes/run.js', 'js/modes/rain.js',
   'js/modes/race.js', 'js/modes/multi.js', 'js/features/progress.js', 'js/features/tools.js', 'js/features/cloud.js', 'js/features/social.js'
 ];
 

@@ -60,7 +60,7 @@ const LICENSE = /^(LICENSE-[A-Za-z0-9]+|[A-Za-z0-9]+\.LICENSE)\.txt$/;
 const PUBLIC_DIRS = {
   css: (name) => /\.css$/.test(name),
   js: (name) => /\.js$/.test(name) || LICENSE.test(name),
-  assets: (name) => /\.(png|jpe?g|webp|svg|ico|woff2)$/.test(name) || LICENSE.test(name)
+  assets: (name) => /\.(png|jpe?g|webp|svg|ico|woff2|ttf|otf)$/.test(name) || LICENSE.test(name)
 };
 
 /* Fail the build rather than deploy a site without its headers or pages.

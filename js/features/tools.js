@@ -116,25 +116,7 @@ window.TM = window.TM || {};
 
   /* ---- certificate (drawn on a canvas, from real results only) ---- */
   function certCode() { return Math.random().toString(36).slice(2, 6).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(); }
-  /* Link printed on server-issued certificates; verify.html reads the code from the query string. */
-  F.verifyUrl = function (code) { return location.origin + location.pathname.replace(/[^\/]*$/, '') + 'verify.html?code=' + encodeURIComponent(code); };
-  F.drawCertificate = function (c) {
-    var cv = document.createElement('canvas'); cv.width = 1600; cv.height = 1131; var x = cv.getContext('2d');
-    var g = x.createLinearGradient(0, 0, 1600, 1131); g.addColorStop(0, '#0b1026'); g.addColorStop(1, '#1d1b4a');
-    x.fillStyle = g; x.fillRect(0, 0, 1600, 1131);
-    x.strokeStyle = '#fbbf24'; x.lineWidth = 14; x.strokeRect(40, 40, 1520, 1051);
-    x.textAlign = 'center'; x.fillStyle = '#fbbf24'; x.font = 'bold 92px Georgia, serif'; x.fillText('Certificate of Achievement', 800, 230);
-    x.fillStyle = '#e8ecff'; x.font = '42px Georgia, serif'; x.fillText('This certifies that', 800, 330);
-    x.fillStyle = '#ffffff'; x.font = 'bold 110px Georgia, serif'; x.fillText(c.name, 800, 470);
-    x.fillStyle = '#e8ecff'; x.font = '40px Georgia, serif';
-    x.fillText('has completed ' + F.CERT.minGames + ' typing games with ' + F.CERT.minAcc + '%+ accuracy', 800, 580);
-    x.fillText('and reached ' + c.wpm + ' words per minute (best) at ' + c.acc + '% average accuracy.', 800, 640);
-    x.font = '34px Georgia, serif'; x.fillStyle = '#c7d2fe';
-    x.fillText('Issued ' + c.date + '   ·   Certificate ID ' + c.id, 800, 840);
-    if (c.server) { x.fillText('Verify this certificate online at', 800, 900); x.fillStyle = '#fbbf24'; x.font = '30px Georgia, serif'; x.fillText(F.verifyUrl(c.id), 800, 950); }
-    else { x.fillText('Typing Master – results recorded on this device (not verifiable online)', 800, 900); }
-    return cv;
-  };
+  F.verifyUrl = function (code) { return TM.Certificate.verifyUrl(code); };
   function certPanel(p) {
     var cp = F.certProgress(p);
     var prog = cp.eligible ? '<p><b>' + E_('1f3c6') + ' You are eligible.</b> Best speed ' + cp.bestWpm + ' WPM, average accuracy ' + cp.avgAcc + '%.</p>' +
@@ -143,12 +125,12 @@ window.TM = window.TM || {};
       '<p class="muted">Requirements: ' + F.CERT.minGames + ' games with ' + F.CERT.minAcc + '%+ accuracy and ' + F.CERT.minChars + '+ characters each, and one of them at ' + F.CERT.minWpm + ' WPM or more.</p>' +
       '<div class="bar" style="height:8px"><i style="width:' + Math.round(cp.qualifying / F.CERT.minGames * 100) + '%"></i></div>' +
       '<p class="small">' + cp.qualifying + ' / ' + F.CERT.minGames + ' qualifying games' + (cp.needWpm ? ' · best qualifying speed ' + cp.bestWpm + ' WPM (need ' + F.CERT.minWpm + ')' : '') + '</p>';
-    var list = (p.certs || []).map(function (c, i) { return '<div class="row" style="justify-content:space-between"><span>' + esc(c.name) + ' · ' + esc(c.date) + ' · ' + esc(c.id) + '</span><button class="btn sm" data-cert="' + i + '">' + I('file-export') + ' Download</button></div>'; }).join('');
+    var list = (p.certs || []).map(function (c, i) { return '<div class="row" style="justify-content:space-between"><span>' + esc(c.name) + ' · ' + esc(c.date) + ' · ' + esc(c.id) + '</span><button class="btn sm" data-cert="' + i + '">' + I('file-export') + ' PNG</button> <button class="btn sm" data-cert="' + i + '" data-format="pdf">' + I('file-export') + ' PDF</button></div>'; }).join('');
     return prog + (list ? '<h3 style="margin-top:12px">Your certificates</h3>' + list : '');
   }
   function localCert(p, n) {
     var cp = F.certProgress(p), best = F.validSessions(p).slice(0, 10).reduce(function (a, s) { return Math.max(a, s.wpm); }, 0);
-    return { id: certCode(), name: n, date: TM.today(), wpm: Math.max(cp.bestWpm, best), acc: cp.avgAcc, server: false };
+    return { id: certCode(), name: n, date: TM.today(), wpm: Math.max(cp.bestWpm, best), acc: cp.avgAcc, games: cp.qualifying, server: false };
   }
   function wireCerts(root, p) {
     var b = $('#pf-cert', root);
@@ -158,25 +140,22 @@ window.TM = window.TM || {};
       m.querySelector('#ce-ok').onclick = function () {
         var n = TM.valid.text(m.querySelector('#ce-n').value, 1, 40); if (!n) return TM.toast('Please type a name.', 'bad');
         function finish(rec) {
-          if (!(p.certs || []).some(function (c) { return c.id === rec.id; })) p.certs = (p.certs || []).concat([rec]);
+          p.certs = (p.certs || []).filter(function (c) { return c.id !== rec.id; }).concat([rec]);
           save(); TM.closeModal(); F.downloadCert(rec); TM.go('profile', null, { back: true });
         }
         if (!TM.Online.configured()) return finish(localCert(p, n));
         TM.Online.ready().then(function () {
           if (!TM.Online.user()) return finish(localCert(p, n));
           return TM.Online.certificateIssue(n).then(function (r) {
-            finish({ id: r.code, name: r.name, date: r.issued_on, wpm: r.wpm, acc: r.acc, server: true });
+            finish({ id: r.code, name: r.name, date: r.issued_on, wpm: r.wpm, acc: r.acc, games: r.games, server: true });
           }).catch(function (e) { TM.toast(I('triangle-exclamation') + ' ' + esc(e.message || 'Not eligible yet.'), 'bad', 5000); });
         }).catch(function () { finish(localCert(p, n)); });
       };
     };
-    $$('[data-cert]', root).forEach(function (x) { x.onclick = function () { F.downloadCert(p.certs[Number(x.getAttribute('data-cert'))]); }; });
+    $$('[data-cert]', root).forEach(function (x) { x.onclick = function () { F.downloadCert(p.certs[Number(x.getAttribute('data-cert'))], x.getAttribute('data-format')); }; });
   }
-  F.downloadCert = function (rec) {
-    var cv = F.drawCertificate(rec); cv.toBlob(function (blob) {
-      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'certificate-' + rec.id + '.png';
-      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    }, 'image/png');
+  F.downloadCert = function (rec, format) {
+    TM.Certificate.download(rec, format).catch(function (e) { TM.toast(I('triangle-exclamation') + ' ' + esc(e.message || 'Could not create the file.'), 'bad', 5000); });
   };
 
   function pathHtml(p) {
